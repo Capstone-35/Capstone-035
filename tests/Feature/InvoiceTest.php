@@ -9,6 +9,7 @@ use App\Domain\Payment\PaymentService;
 use App\Enums\InvoiceDeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Jobs\SendInvoiceDeliveryJob;
+use App\Mail\InvoiceDigitalMail;
 use App\Models\Category;
 use App\Models\DiningTable;
 use App\Models\Invoice;
@@ -19,6 +20,7 @@ use App\Models\User;
 use Database\Seeders\BaseConfigSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -161,5 +163,27 @@ class InvoiceTest extends TestCase
         $response->assertSee('Invoice Digital');
         $response->assertSee($order->order_number);
         $response->assertSee('Caramel Macchiato');
+    }
+
+    public function test_email_invoice_sends_html_mailable_with_pdf_attachment(): void
+    {
+        Mail::fake();
+
+        $order = $this->createPaidOrder();
+        $invoice = Invoice::where('order_id', $order->id)->firstOrFail();
+
+        Mail::assertSent(InvoiceDigitalMail::class, function (InvoiceDigitalMail $mail) use ($order, $invoice) {
+            $mail->assertTo('bambang@example.com');
+            $mail->assertHasSubject("Invoice Digital {$invoice->invoice_number} — 774 HUB");
+            $mail->assertSeeInHtml($order->order_number);
+            $mail->assertSeeInHtml($order->order_code);
+            $mail->assertSeeInHtml('Caramel Macchiato');
+
+            $attachments = $mail->attachments();
+            $this->assertCount(1, $attachments);
+            $this->assertSame("{$invoice->invoice_number}.pdf", $attachments[0]->as);
+
+            return true;
+        });
     }
 }
