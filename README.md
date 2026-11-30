@@ -64,40 +64,103 @@ Sistem menerapkan kontrol akses berbasis peran (*Role-Based Access Control* / RB
 
 ## 5. Panduan Instalasi & Menjalankan Aplikasi
 
+### Tech Stack
+- **Backend:** Laravel 12 (PHP >= 8.2)
+- **Frontend:** Blade + Vue 3 (Hybrid Vue Islands), Vite 7, Tailwind CSS 4, Chart.js
+- **Database:** MySQL (XAMPP / MariaDB)
+
 ### Persyaratan Lingkungan
-- PHP >= 8.2 (dengan ekstensi `pdo_mysql`, `sqlite3`, `mbstring`, `openssl`, `curl`, `gd`)
-- Composer >= 2.x
-- Node.js >= 18.x & NPM
-- MySQL Server (XAMPP / Standalone di port 3306)
+Pastikan perangkat sudah terpasang:
+- **PHP >= 8.2** (dengan ekstensi `pdo_mysql`, `sqlite3`, `mbstring`, `openssl`, `curl`, `gd`)
+- **Composer >= 2.x**
+- **Node.js >= 18.x** & **NPM**
+- **MySQL / MariaDB** (misalnya melalui **XAMPP** di port `3306`)
+- **Git**
 
-### Langkah Setup
+---
 
+### Langkah Instalasi Pertama Kali (Step-by-Step)
+
+#### 1. Clone Repository
 ```bash
-# 1. Masuk ke direktori proyek
-cd "d:\xampp\htdocs\774 HUB"
+git clone https://github.com/Capstone-35/Capstone-035.git
+cd Capstone-035
+```
 
-# 2. Salin environment file (jika belum ada)
-cp .env.example .env
-
-# 3. Jalankan instalasi dependensi PHP & JavaScript (jika belum)
+#### 2. Install Dependensi PHP & JavaScript
+```bash
 composer install
 npm install
+```
 
-# 4. Generate Application Key
+#### 3. Siapkan File Environment (`.env`) & App Key
+Salin file `.env.example` menjadi `.env`, lalu generate application key:
+```bash
+# Windows (PowerShell / Git Bash) atau macOS / Linux
+cp .env.example .env
 php artisan key:generate
+```
+Pastikan konfigurasi database di `.env` sesuai dengan MySQL lokal kamu (default XAMPP):
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_774_hub
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-# 5. Jalankan Migrasi & Seeder Lengkap (Database db_774_hub)
+#### 4. Nyalakan MySQL & Buat Database
+1. Buka **XAMPP Control Panel** lalu klik **Start** pada **MySQL**.
+2. Buka `http://localhost/phpmyadmin` (atau terminal MySQL), lalu buat database baru bernama:
+   ```sql
+   CREATE DATABASE db_774_hub;
+   ```
+
+#### 5. Jalankan Migrasi & Seeder Data Demo
+Perintah ini akan membuat seluruh tabel dan mengisi data katalog menu, meja QR, akun demo, promo RFM, dan transaksi contoh:
+```bash
 php artisan migrate:fresh --seed
+```
 
-# 6. Kompilasi aset frontend
+#### 6. Build Aset Frontend (Vue 3 + Tailwind CSS)
+```bash
 npm run build
 ```
 
-Setelah langkah di atas selesai, aplikasi siap diakses melalui peramban web pada URL lokal:
-- **Pemesanan Mandiri Meja 07:** `http://localhost/t/qr_demo_meja_07`
-- **Login Staf (Kasir, KDS, Manager, Owner):** `http://localhost/staff/login`
-- **Login Member:** `http://localhost/login`
-- **Katalog Styleguide & Komponen UI:** `http://localhost/styleguide`
+#### 7. Jalankan Server Lokal
+```bash
+php artisan serve
+```
+
+Setelah server berjalan, buka browser dan akses URL berikut:
+- **Beranda / Katalog Menu:** `http://127.0.0.1:8000`
+- **Pemesanan Mandiri Meja 07 (QR Demo):** `http://127.0.0.1:8000/t/qr_demo_meja_07`
+- **Login Member:** `http://127.0.0.1:8000/login`
+- **Login Staf (Kasir, KDS, Manager, Owner):** `http://127.0.0.1:8000/staff/login`
+- **Katalog Styleguide & Komponen UI:** `http://127.0.0.1:8000/styleguide`
+
+---
+
+### Menjalankan Ulang di Lain Hari
+Jika instalasi awal sudah selesai, di lain hari cukup lakukan 2 langkah:
+1. Nyalakan **MySQL** di XAMPP.
+2. Jalankan di terminal folder proyek:
+   ```bash
+   php artisan serve
+   ```
+
+> **Catatan untuk Developer (Mode Development Frontend):**  
+> Jika kamu sedang mengedit file Vue (`resources/js/**`) atau CSS (`resources/css/**`) dan ingin perubahan langsung muncul otomatis (*hot reload*), buka terminal kedua dan jalankan:
+> ```bash
+> npm run dev
+> ```
+> Setelah selesai mengedit, jalankan `npm run build` agar hasil kompilasi tersimpan ke `public/build` dan aplikasi bisa jalan cukup dengan `php artisan serve`.
+
+### Troubleshooting Singkat
+- **`Unknown database 'db_774_hub'`** → Pastikan MySQL di XAMPP menyala dan database `db_774_hub` sudah dibuat di phpMyAdmin.
+- **Tampilan Vue / CSS belum berubah setelah `git pull`** → Jalankan `npm install` (jika ada paket baru) lalu `npm run build`.
+- **Perintah `php` tidak dikenali di Windows** → Tambahkan folder `C:\xampp\php` ke *System Environment Variables (`Path`)* lalu buka ulang terminal.
 
 ---
 
@@ -106,22 +169,22 @@ Setelah langkah di atas selesai, aplikasi siap diakses melalui peramban web pada
 Sistem dilengkapi test suite komprehensif menggunakan PHPUnit dan database in-memory SQLite:
 
 ```bash
-# Menjalankan seluruh pengujian (50 tests, 210 assertions)
-php vendor/phpunit/phpunit/phpunit
+# Menjalankan seluruh pengujian (82 tests, 350 assertions)
+php artisan test
 ```
 
-Hasil pengujian otomatis:
-- `tests/Feature/AuthTest.php`: 6 tests (RBAC, UU PDP consent, 30-min idle timeout)
-- `tests/Feature/OrderingTest.php`: 6 tests (QR token, idempotency, tampering protection)
-- `tests/Feature/PaymentTest.php`: 9 tests (State machine, cash confirm, QRIS webhook HMAC)
-- `tests/Feature/KdsTest.php`: 6 tests (No prices exposed, quality loop, 4-char handover)
-- `tests/Feature/InvoiceTest.php`: 4 tests (Auto invoice, retry max 3, manual resend)
-- `tests/Feature/LoyaltyTest.php`: 5 tests (Earn on Selesai, floor formula, reversal)
-- `tests/Unit/RfmServiceTest.php`: 4 tests (NFR-17 boundary scores & deterministic segment matching)
-- `tests/Feature/PromotionEngineTest.php`: 5 tests (6 promo rules, 1 promo/order constraint)
-- `tests/Feature/ReportTest.php`: 3 tests (Real DB queries, tenant data isolation)
-- `tests/Feature/ExampleTest.php` & `tests/Unit/ExampleTest.php`: 2 tests
-- **Total: 50 Tests, 210 Assertions, 100% Passed.**
+Cakupan pengujian otomatis meliputi:
+- `tests/Feature/AuthTest.php` — RBAC, UU PDP consent, 30-min idle timeout
+- `tests/Feature/OrderingTest.php` — QR token, keranjang (termasuk respons JSON untuk Vue 3), idempotency, tampering protection
+- `tests/Feature/PaymentTest.php` — State machine pembayaran, konfirmasi tunai, QRIS webhook HMAC
+- `tests/Feature/KdsTest.php` — Tanpa ekspos harga di KDS, quality loop, 4-char handover
+- `tests/Feature/InvoiceTest.php` — Auto invoice, retry max 3, manual resend
+- `tests/Feature/LoyaltyTest.php` — Perolehan poin saat `Selesai`, rumus floor, reversal
+- `tests/Unit/RfmServiceTest.php` — NFR-17 boundary scores & deterministic segment matching
+- `tests/Feature/PromotionEngineTest.php` — 6 aturan promo, batas maksimal 1 promo/order
+- `tests/Feature/ReportTest.php` — Query database riil, isolasi data tenant
+- `tests/Feature/MenuCatalogSeederTest.php` — Validasi seeder katalog menu & kategori
+- **Total: 82 Tests, 350 Assertions, 100% Passed.**
 
 ---
 
@@ -157,12 +220,12 @@ Hasil pengujian otomatis:
 
 ## 9. Indeks Dokumen Terkait
 
-- [docs/TEST_REPORT.md](file:///d:/xampp/htdocs/774%20HUB/docs/TEST_REPORT.md) — Laporan lengkap eksekusi 50 pengujian otomatis.
-- [docs/UAT_SCRIPTS.md](file:///d:/xampp/htdocs/774%20HUB/docs/UAT_SCRIPTS.md) — Panduan skenario pengujian penerimaan pengguna untuk 6 peran.
-- [docs/KNOWN_LIMITATIONS.md](file:///d:/xampp/htdocs/774%20HUB/docs/KNOWN_LIMITATIONS.md) — Batasan ruang lingkup sistem (*out-of-scope boundaries*).
-- [docs/DECISIONS.md](file:///d:/xampp/htdocs/774%20HUB/docs/DECISIONS.md) — Rekonsiliasi 14 keputusan arsitektural (D1–D14).
-- [docs/OPEN_QUESTIONS.md](file:///d:/xampp/htdocs/774%20HUB/docs/OPEN_QUESTIONS.md) — Rincian 12 pertanyaan terbuka (Q1–Q12).
-- [docs/ERD.md](file:///d:/xampp/htdocs/774%20HUB/docs/ERD.md) — Diagram relasi entitas Mermaid untuk 20 tabel domain.
-- [docs/ROUTES.md](file:///d:/xampp/htdocs/774%20HUB/docs/ROUTES.md) — Matriks 127 rute web sistem.
-- [docs/PERMISSIONS.md](file:///d:/xampp/htdocs/774%20HUB/docs/PERMISSIONS.md) — Matriks peran dan hak akses (RBAC).
-- [docs/PROGRESS.md](file:///d:/xampp/htdocs/774%20HUB/docs/PROGRESS.md) — Pelacak kemajuan proyek (100% selesai).
+- [docs/TEST_REPORT.md](docs/TEST_REPORT.md) — Laporan lengkap eksekusi pengujian otomatis.
+- [docs/UAT_SCRIPTS.md](docs/UAT_SCRIPTS.md) — Panduan skenario pengujian penerimaan pengguna untuk 6 peran.
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Batasan ruang lingkup sistem (*out-of-scope boundaries*).
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Rekonsiliasi 14 keputusan arsitektural (D1–D14).
+- [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) — Rincian 12 pertanyaan terbuka (Q1–Q12).
+- [docs/ERD.md](docs/ERD.md) — Diagram relasi entitas Mermaid untuk 20 tabel domain.
+- [docs/ROUTES.md](docs/ROUTES.md) — Matriks 127 rute web sistem.
+- [docs/PERMISSIONS.md](docs/PERMISSIONS.md) — Matriks peran dan hak akses (RBAC).
+- [docs/PROGRESS.md](docs/PROGRESS.md) — Pelacak kemajuan proyek (100% selesai).
