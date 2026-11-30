@@ -30,7 +30,7 @@
                     Cari
                 </button>
             </form>
-            <a href="{{ route('manager.products.create') }}" class="px-4 py-2 rounded-xl bg-[#A9552F] text-white font-extrabold hover:bg-[#8E4423] whitespace-nowrap shrink-0">
+            <a href="{{ route('manager.products.create', array_filter(['return_category_id' => $categoryId, 'return_q' => $search])) }}" class="px-4 py-2 rounded-xl bg-[#A9552F] text-white font-extrabold hover:bg-[#8E4423] whitespace-nowrap shrink-0">
                 + Tambah Menu
             </a>
         </div>
@@ -93,7 +93,7 @@
                             </td>
                             <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
-                                    <a href="{{ route('manager.products.edit', ['product' => $prod->id]) }}" class="px-3 py-1.5 rounded-lg border border-[#D6CBBC] bg-white font-bold hover:bg-[#F2ECE1]">
+                                    <a href="{{ route('manager.products.edit', array_filter(['product' => $prod->id, 'return_category_id' => $categoryId, 'return_q' => $search, 'return_page' => request()->query('page')])) }}" class="px-3 py-1.5 rounded-lg border border-[#D6CBBC] bg-white font-bold hover:bg-[#F2ECE1]">
                                         Ubah
                                     </a>
                                     <form method="POST" action="{{ route('manager.products.destroy', ['product' => $prod->id]) }}"

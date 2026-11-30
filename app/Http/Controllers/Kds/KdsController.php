@@ -170,37 +170,57 @@ class KdsController extends Controller
     /**
      * F3 Start Processing: Dibayar -> Diproses
      */
-    public function startOrder(Order $order): RedirectResponse
+    public function startOrder(Request $request, Order $order): RedirectResponse|JsonResponse
     {
         try {
             $this->orderService->startProcessing($order, Auth::user());
+            $msg = "Pesanan {$order->order_number} mulai diproses.";
 
-            return back()->with('toast_success', "Pesanan {$order->order_number} mulai diproses.");
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'message' => $msg]);
+            }
+
+            return back()->with('toast_success', $msg);
         } catch (ValidationException $e) {
-            return back()->withErrors($e->errors())->with('toast_error', collect($e->errors())->flatten()->first());
+            $errMsg = collect($e->errors())->flatten()->first() ?? 'Gagal memproses pesanan.';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errMsg], 422);
+            }
+
+            return back()->withErrors($e->errors())->with('toast_error', $errMsg);
         }
     }
 
     /**
      * F3 & F4 Mark Ready: Diproses -> Siap with D11 quality confirmation ("Pesanan sudah sesuai?")
      */
-    public function readyOrder(Request $request, Order $order): RedirectResponse
+    public function readyOrder(Request $request, Order $order): RedirectResponse|JsonResponse
     {
         $qualityConfirmed = $request->boolean('quality_confirmed', false);
 
         try {
             $this->orderService->markReady($order, Auth::user(), $qualityConfirmed);
+            $msg = "Pesanan {$order->order_number} ditandai Siap diserahkan.";
 
-            return back()->with('toast_success', "Pesanan {$order->order_number} ditandai Siap diserahkan.");
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'message' => $msg]);
+            }
+
+            return back()->with('toast_success', $msg);
         } catch (ValidationException $e) {
-            return back()->withErrors($e->errors())->with('toast_error', collect($e->errors())->flatten()->first());
+            $errMsg = collect($e->errors())->flatten()->first() ?? 'Gagal menandai pesanan siap.';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errMsg], 422);
+            }
+
+            return back()->withErrors($e->errors())->with('toast_error', $errMsg);
         }
     }
 
     /**
      * F4 Handover from KDS ("Serahkan ke Pelanggan", D3): Siap -> Selesai
      */
-    public function handoverOrder(Request $request, Order $order): RedirectResponse
+    public function handoverOrder(Request $request, Order $order): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'order_code' => ['required', 'string', 'max:8'],
@@ -210,13 +230,20 @@ class KdsController extends Controller
 
         try {
             $this->orderService->handover($order, Auth::user(), $validated['order_code']);
+            $msg = "Pesanan {$order->order_number} (Kode {$order->order_code}) telah diserahkan ke pelanggan dan selesai.";
 
-            return back()->with(
-                'toast_success',
-                "Pesanan {$order->order_number} (Kode {$order->order_code}) telah diserahkan ke pelanggan dan selesai."
-            );
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'message' => $msg]);
+            }
+
+            return back()->with('toast_success', $msg);
         } catch (ValidationException $e) {
-            return back()->withErrors($e->errors())->with('toast_error', collect($e->errors())->flatten()->first());
+            $errMsg = collect($e->errors())->flatten()->first() ?? 'Kode pesanan tidak valid.';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errMsg], 422);
+            }
+
+            return back()->withErrors($e->errors())->with('toast_error', $errMsg);
         }
     }
 }

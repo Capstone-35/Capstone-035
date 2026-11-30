@@ -181,6 +181,47 @@ class CustomerOrderingController extends Controller
         $cartSummary = $this->getCartSummary($request);
         $showMemberModal = (! auth()->check()) && (session('prompt_member_modal', false) || $request->boolean('auth_prompt'));
 
+        $vueMenuProps = [
+            'categories' => $categories->map(fn (Category $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'slug' => $c->slug,
+            ])->values()->all(),
+            'products' => $products->map(fn (Product $p) => [
+                'id' => $p->id,
+                'category_id' => $p->category_id,
+                'category_name' => $p->category?->name ?? '',
+                'name' => $p->name,
+                'slug' => $p->slug,
+                'description' => $p->description,
+                'price' => (int) $p->price,
+                'formatted_price' => $p->formattedPrice(),
+                'image_url' => $p->imageUrl(),
+                'is_available' => (bool) $p->is_available,
+                'is_featured' => (bool) $p->is_featured,
+                'detail_url' => route('menu.show', ['product' => $p->slug]),
+            ])->values()->all(),
+            'featuredProductIds' => $featuredProducts->pluck('id')->values()->all(),
+            'featuredPromotions' => $featuredPromotions->map(fn (Promotion $promo) => [
+                'id' => $promo->id,
+                'name' => $promo->name,
+                'benefit_label' => $promo->benefitLabel(),
+                'min_transaction' => (int) $promo->min_transaction,
+            ])->values()->all(),
+            'initialSearch' => $search,
+            'selectedCategory' => $selectedCategory,
+            'cartSummary' => [
+                'item_count' => (int) $cartSummary['item_count'],
+                'subtotal' => (int) $cartSummary['subtotal'],
+            ],
+            'routes' => [
+                'addToCart' => route('cart.items.store'),
+                'cart' => route('cart.index'),
+                'promotions' => route('promotions.public'),
+            ],
+            'logoUrl' => asset('images/logo-774.png'),
+        ];
+
         return view('customer.menu', [
             'table' => $table,
             'categories' => $categories,
@@ -191,6 +232,7 @@ class CustomerOrderingController extends Controller
             'search' => $search,
             'cartSummary' => $cartSummary,
             'showMemberModal' => $showMemberModal,
+            'vueMenuProps' => $vueMenuProps,
         ]);
     }
 
@@ -222,10 +264,21 @@ class CustomerOrderingController extends Controller
         return view('customer.cart', [
             'table' => $table,
             'cartData' => $cartData,
+            'vueCartProps' => [
+                'initialCart' => $this->serializeCartForVue($cartData),
+                'hasTable' => (bool) $table,
+                'tableLabel' => $table?->label,
+                'logoUrl' => asset('images/logo-774.png'),
+                'routes' => [
+                    'menu' => route('menu.index'),
+                    'checkout' => route('checkout.index'),
+                    'updateBase' => url('/cart/items'),
+                ],
+            ],
         ]);
     }
 
-    public function addToCart(Request $request): RedirectResponse
+    public function addToCart(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
@@ -239,7 +292,12 @@ class CustomerOrderingController extends Controller
 
         $product = Product::query()->with('category')->findOrFail($validated['product_id']);
         if (! $product->is_active || ! $product->is_available || ! ($product->category?->is_active ?? false)) {
-            return back()->with('toast_error', "Maaf, {$product->name} sedang habis atau tidak tersedia.");
+            $errorMsg = "Maaf, {$product->name} sedang habis atau tidak tersedia.";
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errorMsg], 422);
+            }
+
+            return back()->with('toast_error', $errorMsg);
         }
 
         $cart = (array) $request->session()->get('customer_cart', []);
@@ -270,14 +328,36 @@ class CustomerOrderingController extends Controller
         }
 
         $request->session()->put('customer_cart', $cart);
+        $successMsg = "{$product->name} ditambahkan ke keranjang.";
 
-        return back()->with('toast_success', "{$product->name} ditambahkan ke keranjang.");
+        if ($request->expectsJson()) {
+            $summary = $this->getCartSummary($request);
+
+            return response()->json([
+                'ok' => true,
+                'message' => $successMsg,
+                'cart_summary' => [
+                    'item_count' => (int) $summary['item_count'],
+                    'subtotal' => (int) $summary['subtotal'],
+                ],
+            ]);
+        }
+
+        return back()->with('toast_success', $successMsg);
     }
 
-    public function updateCartItem(Request $request, string $lineKey): RedirectResponse
+    public function updateCartItem(Request $request, string $lineKey): RedirectResponse|JsonResponse
     {
         $cart = (array) $request->session()->get('customer_cart', []);
         if (! isset($cart[$lineKey])) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => 'Keranjang diperbarui.',
+                    'cart_data' => $this->serializeCartForVue($this->getCartSummary($request)),
+                ]);
+            }
+
             return redirect()->route('cart.index');
         }
 
@@ -290,6 +370,14 @@ class CustomerOrderingController extends Controller
         if ($qty <= 0) {
             unset($cart[$lineKey]);
             $request->session()->put('customer_cart', $cart);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => 'Item dihapus dari keranjang.',
+                    'cart_data' => $this->serializeCartForVue($this->getCartSummary($request)),
+                ]);
+            }
 
             return redirect()->route('cart.index')->with('toast_info', 'Item dihapus dari keranjang.');
         }
@@ -316,14 +404,30 @@ class CustomerOrderingController extends Controller
 
         $request->session()->put('customer_cart', $cart);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Keranjang diperbarui.',
+                'cart_data' => $this->serializeCartForVue($this->getCartSummary($request)),
+            ]);
+        }
+
         return redirect()->route('cart.index')->with('toast_success', 'Keranjang diperbarui.');
     }
 
-    public function removeCartItem(Request $request, string $lineKey): RedirectResponse
+    public function removeCartItem(Request $request, string $lineKey): RedirectResponse|JsonResponse
     {
         $cart = (array) $request->session()->get('customer_cart', []);
         unset($cart[$lineKey]);
         $request->session()->put('customer_cart', $cart);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Item dihapus dari keranjang.',
+                'cart_data' => $this->serializeCartForVue($this->getCartSummary($request)),
+            ]);
+        }
 
         return redirect()->route('cart.index')->with('toast_info', 'Item dihapus dari keranjang.');
     }
@@ -331,19 +435,31 @@ class CustomerOrderingController extends Controller
     /**
      * A6 Checkout Page: /checkout (Step 4 of 5)
      */
-    public function checkout(Request $request): View|RedirectResponse
+    public function checkout(Request $request): View|RedirectResponse|JsonResponse
     {
         $table = $this->resolveSessionTable($request);
         if (! $table) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Silakan pindai QR meja terlebih dahulu.'], 422);
+            }
+
             return redirect()->route('menu.index')->with('toast_error', 'Silakan pindai QR meja terlebih dahulu untuk melanjutkan checkout.');
         }
 
         $cartData = $this->getCartSummary($request);
         if (empty($cartData['lines'])) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Keranjang pesanan masih kosong.'], 422);
+            }
+
             return redirect()->route('menu.index')->with('toast_error', 'Keranjang pesanan masih kosong.');
         }
 
         if ($cartData['has_unavailable']) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Terdapat menu yang baru saja habis di keranjang Anda.'], 422);
+            }
+
             return redirect()->route('cart.index')->with('toast_error', 'Terdapat menu yang baru saja habis di keranjang Anda. Silakan hapus item tersebut terlebih dahulu.');
         }
 
@@ -371,9 +487,74 @@ class CustomerOrderingController extends Controller
             $pricing = $this->pricingService->calculate(array_values($cartData['raw_lines']), $member, null, null, false);
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'selected_promo_id' => $selectedPromoId,
+                'selected_voucher_id' => $selectedVoucherId,
+                'pricing' => [
+                    'items' => $pricing['items'],
+                    'subtotal' => (int) $pricing['subtotal'],
+                    'discount_amount' => (int) $pricing['discount_amount'],
+                    'bonus_points' => (int) ($pricing['bonus_points'] ?? 0),
+                    'tax_rate' => (float) $pricing['tax_rate'],
+                    'tax_amount' => (int) $pricing['tax_amount'],
+                    'total_amount' => (int) $pricing['total_amount'],
+                ],
+            ]);
+        }
+
         if (! $request->session()->has('checkout_client_request_id')) {
             $request->session()->put('checkout_client_request_id', (string) Str::uuid());
         }
+
+        $clientRequestId = (string) $request->session()->get('checkout_client_request_id');
+        $vueCheckoutProps = [
+            'table' => [
+                'label' => $table->label,
+                'number' => $table->number,
+            ],
+            'member' => $member ? [
+                'points_balance' => (int) $member->points_balance,
+            ] : null,
+            'eligiblePromos' => $eligiblePromos->map(fn (Promotion $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'code' => $p->code,
+                'rule_label' => $p->rule_type?->label() ?? '',
+                'description' => $p->description,
+            ])->values()->all(),
+            'activeVouchers' => $activeVouchers->map(fn ($v) => [
+                'id' => $v->id,
+                'reward_name' => $v->reward?->name ?? 'Voucher Reward',
+                'voucher_code' => $v->voucher_code,
+            ])->values()->all(),
+            'initialPromoId' => $selectedPromoId,
+            'initialVoucherId' => $selectedVoucherId,
+            'initialPricing' => [
+                'items' => $pricing['items'],
+                'subtotal' => (int) $pricing['subtotal'],
+                'discount_amount' => (int) $pricing['discount_amount'],
+                'bonus_points' => (int) ($pricing['bonus_points'] ?? 0),
+                'tax_rate' => (float) $pricing['tax_rate'],
+                'tax_amount' => (int) $pricing['tax_amount'],
+                'total_amount' => (int) $pricing['total_amount'],
+            ],
+            'initialForm' => [
+                'customer_name' => (string) old('customer_name', Auth::user()?->name ?? ''),
+                'customer_email' => (string) old('customer_email', Auth::user()?->email ?? ''),
+                'customer_phone' => (string) old('customer_phone', Auth::user()?->phone ?? ''),
+                'payment_method' => (string) old('payment_method', 'qris'),
+            ],
+            'clientRequestId' => $clientRequestId,
+            'csrfToken' => csrf_token(),
+            'routes' => [
+                'checkoutPreview' => route('checkout.index'),
+                'checkoutStore' => route('checkout.store'),
+                'cart' => route('cart.index'),
+                'login' => route('login'),
+            ],
+        ];
 
         return view('customer.checkout', [
             'table' => $table,
@@ -384,7 +565,8 @@ class CustomerOrderingController extends Controller
             'activeVouchers' => $activeVouchers,
             'selectedPromoId' => $selectedPromoId,
             'selectedVoucherId' => $selectedVoucherId,
-            'clientRequestId' => $request->session()->get('checkout_client_request_id'),
+            'clientRequestId' => $clientRequestId,
+            'vueCheckoutProps' => $vueCheckoutProps,
         ]);
     }
 
@@ -697,6 +879,7 @@ class CustomerOrderingController extends Controller
                 'product' => $product,
                 'product_id' => $product->id,
                 'product_name' => $product->name,
+                'image_url' => $product->imageUrl(),
                 'unit_price' => (int) $product->price,
                 'quantity' => $qty,
                 'note' => $row['note'] ?? null,
@@ -721,6 +904,29 @@ class CustomerOrderingController extends Controller
             'tax_amount' => $taxAmount,
             'total_amount' => $subtotal + $taxAmount,
             'has_unavailable' => $hasUnavailable,
+        ];
+    }
+
+    protected function serializeCartForVue(array $cartData): array
+    {
+        return [
+            'lines' => collect($cartData['lines'] ?? [])->map(fn (array $line) => [
+                'line_key' => (string) $line['line_key'],
+                'product_id' => (int) $line['product_id'],
+                'product_name' => (string) $line['product_name'],
+                'image_url' => $line['image_url'] ?? null,
+                'unit_price' => (int) $line['unit_price'],
+                'quantity' => (int) $line['quantity'],
+                'note' => $line['note'] ?? '',
+                'line_total' => (int) $line['line_total'],
+                'is_available' => (bool) $line['is_available'],
+            ])->values()->all(),
+            'item_count' => (int) ($cartData['item_count'] ?? 0),
+            'subtotal' => (int) ($cartData['subtotal'] ?? 0),
+            'tax_rate' => (float) ($cartData['tax_rate'] ?? 0),
+            'tax_amount' => (int) ($cartData['tax_amount'] ?? 0),
+            'total_amount' => (int) ($cartData['total_amount'] ?? 0),
+            'has_unavailable' => (bool) ($cartData['has_unavailable'] ?? false),
         ];
     }
 

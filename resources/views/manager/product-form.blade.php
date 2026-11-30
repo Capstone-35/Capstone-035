@@ -3,9 +3,19 @@
 @section('heading', 'Manager — ' . ($isEdit ? 'Ubah Menu Produk' : 'Tambah Menu Baru'))
 
 @section('content')
+@php
+    $returnCategoryId = old('return_category_id', request()->query('return_category_id'));
+    $returnQ = old('return_q', request()->query('return_q'));
+    $returnPage = old('return_page', request()->query('return_page'));
+    $backIndexUrl = route('manager.products.index', array_filter([
+        'category_id' => $returnCategoryId,
+        'q' => $returnQ,
+        'page' => $returnPage,
+    ], fn ($v) => $v !== null && $v !== ''));
+@endphp
 <div class="max-w-2xl bg-white rounded-2xl border border-[#E6DED2] p-4 sm:p-6 shadow-sm space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#F2ECE1] pb-3">
-        <a href="{{ route('manager.products.index') }}" class="text-xs font-bold text-[#6F6259] hover:text-[#3B2A20]">
+        <a href="{{ $backIndexUrl }}" class="text-xs font-bold text-[#6F6259] hover:text-[#3B2A20]">
             ← Kembali ke Daftar Produk
         </a>
         <h2 class="text-base font-extrabold text-[#1F1A17]">{{ $isEdit ? 'Ubah Menu' : 'Tambah Menu' }}</h2>
@@ -18,6 +28,15 @@
         @csrf
         @if($isEdit)
             @method('PATCH')
+        @endif
+        @if($returnCategoryId)
+            <input type="hidden" name="return_category_id" value="{{ $returnCategoryId }}">
+        @endif
+        @if($returnQ)
+            <input type="hidden" name="return_q" value="{{ $returnQ }}">
+        @endif
+        @if($returnPage)
+            <input type="hidden" name="return_page" value="{{ $returnPage }}">
         @endif
 
         <div>
@@ -99,7 +118,7 @@
         </div>
 
         <div class="pt-3 border-t border-[#F2ECE1] flex flex-wrap justify-end gap-2">
-            <a href="{{ route('manager.products.index') }}" class="px-4 py-2.5 rounded-xl border border-[#D6CBBC] font-bold text-[#6F6259] hover:bg-[#FAF6EF]">
+            <a href="{{ $backIndexUrl }}" class="px-4 py-2.5 rounded-xl border border-[#D6CBBC] font-bold text-[#6F6259] hover:bg-[#FAF6EF]">
                 Batal
             </a>
             <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#3B2A20] text-white font-extrabold hover:bg-[#2A1E17]">

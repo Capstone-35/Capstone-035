@@ -262,4 +262,25 @@ class OrderingTest extends TestCase
             'Croissant Butter',
         ], false);
     }
+
+    public function test_add_to_cart_returns_json_summary_for_vue_clients(): void
+    {
+        $response = $this->withSession([
+            'qr_table_id' => $this->table->id,
+            'qr_token' => $this->table->qr_token,
+        ])->postJson('/cart/items', [
+            'product_id' => $this->productA->id,
+            'quantity' => 2,
+            'note' => 'Less ice',
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'cart_summary' => [
+                    'item_count' => 2,
+                    'subtotal' => 50000,
+                ],
+            ]);
+    }
 }

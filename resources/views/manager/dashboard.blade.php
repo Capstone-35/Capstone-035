@@ -3,7 +3,25 @@
 @section('heading', 'Manager — Dashboard Kinerja & Analisis RFM')
 
 @section('content')
-<div class="space-y-6">
+@php
+    $vueManagerDashboardProps = [
+        'initialPeriod' => $period,
+        'initialDateFrom' => $dateFrom,
+        'initialDateTo' => $dateTo,
+        'initialPeriodLabel' => $periodLabel,
+        'initialSummary' => $summary,
+        'initialBreakdown' => $breakdown,
+        'initialRfmDistribution' => $rfmDistribution,
+        'initialTopProducts' => $topProducts,
+        'routes' => [
+            'dashboard' => route('manager.dashboard'),
+            'rfm' => route('manager.rfm.index'),
+            'reports' => route('manager.reports.index'),
+        ],
+    ];
+@endphp
+<script id="manager-dashboard-props" type="application/json">@json($vueManagerDashboardProps)</script>
+<div data-vue-component="ManagerDashboard" data-vue-props-id="manager-dashboard-props" class="space-y-6">
     <!-- Period Selector -->
     <div class="bg-white rounded-2xl border border-[#E6DED2] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
