@@ -3,6 +3,7 @@
 namespace App\Domain\Invoice\Drivers;
 
 use App\Domain\Invoice\Contracts\InvoiceNotifier;
+use App\Mail\InvoiceDigitalMail;
 use App\Models\Invoice;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -22,19 +23,7 @@ class EmailInvoiceNotifier implements InvoiceNotifier
             throw new RuntimeException('Simulasi timeout/kegagalan layanan Email API eksternal.');
         }
 
-        $order = $invoice->order;
-        $subject = "Invoice Digital {$invoice->invoice_number} — 774 HUB";
-
-        Mail::raw(
-            "Terima kasih telah memesan di 774 HUB.\n".
-            "Nomor Invoice: {$invoice->invoice_number}\n".
-            "Nomor Pesanan: {$order?->order_number}\n".
-            "Total Pembayaran: Rp".number_format((int) ($order?->total_amount ?? 0), 0, ',', '.')."\n".
-            "Status Pembayaran: Dibayar\n",
-            function ($message) use ($recipient, $subject) {
-                $message->to($recipient)->subject($subject);
-            }
-        );
+        Mail::to($recipient)->send(new InvoiceDigitalMail($invoice));
 
         $msgId = 'EMAIL-'.strtoupper(Str::random(12));
         Log::channel('invoices')->info('Invoice sent via Email adapter', [
