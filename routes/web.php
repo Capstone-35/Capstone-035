@@ -102,6 +102,7 @@ Route::prefix('pos')
         Route::get('/', [PosController::class, 'dashboard'])->name('dashboard');
         Route::get('/orders', [PosController::class, 'orders'])->middleware('permission:orders.view')->name('orders.index');
         Route::get('/orders/{order:order_number}', [PosController::class, 'showOrder'])->middleware('permission:orders.view')->name('orders.show');
+        Route::get('/orders/{order:order_number}/receipt', [PosController::class, 'printReceipt'])->middleware('permission:orders.view')->name('orders.receipt');
         Route::match(['put', 'patch'], '/orders/{order:order_number}', [PosController::class, 'updateOrderItems'])->middleware('permission:orders.edit')->name('orders.update');
 
         Route::get('/new', [PosController::class, 'createManualOrder'])->middleware('permission:orders.create')->name('orders.create');
