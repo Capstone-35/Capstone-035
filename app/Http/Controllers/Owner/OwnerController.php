@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\RfmAnalysis;
 use App\Models\RfmSegment;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -25,7 +26,7 @@ class OwnerController extends Controller
     /**
      * K1 Owner Executive Dashboard: /owner (FR-13)
      */
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request): View|JsonResponse
     {
         $period = (string) $request->query('period', 'bulanan');
         $dateFrom = $request->query('from');
@@ -38,6 +39,18 @@ class OwnerController extends Controller
         $categorySales = $this->reportService->getSalesByCategory($resolved['start'], $resolved['end']);
         $rfmDistribution = $this->reportService->getRfmDistribution();
         $promoPerformance = $this->reportService->getPromotionPerformance();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'period' => $period,
+                'dateFrom' => $resolved['start']->toDateString(),
+                'dateTo' => $resolved['end']->toDateString(),
+                'periodLabel' => $resolved['label'],
+                'summary' => $summary,
+                'breakdown' => $breakdown,
+            ]);
+        }
 
         return view('owner.dashboard', [
             'period' => $period,

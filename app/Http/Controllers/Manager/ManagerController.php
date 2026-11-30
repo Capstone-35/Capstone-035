@@ -24,6 +24,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -47,7 +48,7 @@ class ManagerController extends Controller
     /**
      * K1 Manager Dashboard: /manager
      */
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request): View|JsonResponse
     {
         $period = (string) $request->query('period', 'bulanan');
         $dateFrom = $request->query('from');
@@ -60,6 +61,20 @@ class ManagerController extends Controller
         $categorySales = $this->reportService->getSalesByCategory($resolved['start'], $resolved['end']);
         $rfmDistribution = $this->reportService->getRfmDistribution();
         $promoPerformance = array_slice($this->reportService->getPromotionPerformance(), 0, 6);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'period' => $period,
+                'dateFrom' => $resolved['start']->toDateString(),
+                'dateTo' => $resolved['end']->toDateString(),
+                'periodLabel' => $resolved['label'],
+                'summary' => $summary,
+                'breakdown' => $breakdown,
+                'topProducts' => $topProducts,
+                'rfmDistribution' => $rfmDistribution,
+            ]);
+        }
 
         $recentOrders = Order::query()
             ->with(['table', 'member.user', 'invoice.latestDelivery'])
@@ -681,7 +696,13 @@ class ManagerController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return redirect()->route('manager.products.index')
+        $redirectParams = array_filter([
+            'category_id' => $request->input('return_category_id'),
+            'q' => $request->input('return_q'),
+            'page' => $request->input('return_page'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return redirect()->route('manager.products.index', $redirectParams)
             ->with('toast_success', 'Menu baru berhasil ditambahkan.');
     }
 
@@ -737,7 +758,13 @@ class ManagerController extends Controller
             'is_active' => $request->boolean('is_active', false),
         ]);
 
-        return redirect()->route('manager.products.index')
+        $redirectParams = array_filter([
+            'category_id' => $request->input('return_category_id'),
+            'q' => $request->input('return_q'),
+            'page' => $request->input('return_page'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return redirect()->route('manager.products.index', $redirectParams)
             ->with('toast_success', "Menu '{$product->name}' berhasil diperbarui.");
     }
 

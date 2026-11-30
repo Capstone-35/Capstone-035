@@ -4,7 +4,8 @@
 @php
     $taxRateFormatted = rtrim(rtrim(number_format((float) ($cartData['tax_rate'] ?? 0), 2, '.', ''), '0'), '.');
 @endphp
-<div class="max-w-5xl mx-auto space-y-4">
+<script id="customer-cart-props" type="application/json">@json($vueCartProps)</script>
+<div data-vue-component="CustomerCart" data-vue-props-id="customer-cart-props" class="max-w-5xl mx-auto space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg sm:text-xl font-extrabold text-[#1F1A17]">Keranjang Pesanan</h1>
         <a href="{{ route('menu.index') }}" class="min-h-[40px] inline-flex items-center px-3 rounded-xl bg-[#F2ECE1] text-xs font-bold text-[#A9552F] hover:bg-[#E6DED2] transition">

@@ -41,6 +41,10 @@
         $displayCategories = $activeCategories->isNotEmpty() ? $activeCategories : $categories;
     @endphp
 
+    <script id="customer-menu-props" type="application/json">@json($vueMenuProps)</script>
+
+    <!-- Vue 3 Interactive Customer Menu Island (progressively enhances server-rendered catalog) -->
+    <div data-vue-component="CustomerMenuCatalog" data-vue-props-id="customer-menu-props" class="space-y-4">
     <!-- Search Bar -->
     <form method="GET" action="{{ route('menu.index') }}" class="flex gap-2">
         <input type="search" name="q" value="{{ $search }}" placeholder="Cari kopi, minuman, makanan..."
@@ -314,6 +318,7 @@
             </a>
         </div>
     @endif
+    </div>
 </div>
 
 @if(!auth()->check())
@@ -399,183 +404,4 @@
         });
     </script>
 @endif
-
-<script>
-    (function () {
-        const navWrapper = document.getElementById('category-nav-wrapper');
-        const chipsContainer = document.getElementById('category-chips-container');
-        const chips = Array.from(document.querySelectorAll('[data-category-chip]'));
-        const sections = Array.from(document.querySelectorAll('[data-category-section]'));
-
-        if (chips.length === 0 || sections.length === 0) {
-            return;
-        }
-
-        const ACTIVE_CLASSES = ['bg-[#3B2A20]', 'text-[#FAF6EF]', 'border-[#3B2A20]', 'shadow-xs'];
-        const INACTIVE_CLASSES = ['bg-white', 'border-[#E6DED2]', 'text-[#6F6259]', 'hover:border-[#3B2A20]/40', 'hover:text-[#1F1A17]'];
-
-        let currentActiveSlug = null;
-        let isProgrammaticScroll = false;
-        let scrollLockTimer = null;
-        let ticking = false;
-
-        function getStickyOffset() {
-            const header = document.querySelector('header');
-            const headerHeight = header ? header.offsetHeight : 64;
-            const navHeight = navWrapper ? navWrapper.offsetHeight : 56;
-            return headerHeight + navHeight + 12;
-        }
-
-        function setActiveChip(slug, scrollChipBar = true) {
-            if (currentActiveSlug === slug) {
-                return;
-            }
-            currentActiveSlug = slug;
-
-            chips.forEach((chip) => {
-                const chipSlug = chip.getAttribute('data-category-chip');
-                const isActive = chipSlug === slug;
-
-                chip.setAttribute('aria-current', isActive ? 'true' : 'false');
-
-                if (isActive) {
-                    chip.classList.remove(...INACTIVE_CLASSES);
-                    chip.classList.add(...ACTIVE_CLASSES);
-
-                    if (scrollChipBar && chipsContainer) {
-                        const targetLeft = chip.offsetLeft - (chipsContainer.clientWidth / 2) + (chip.offsetWidth / 2);
-                        chipsContainer.scrollTo({
-                            left: Math.max(0, targetLeft),
-                            behavior: 'smooth'
-                        });
-                    }
-                } else {
-                    chip.classList.remove(...ACTIVE_CLASSES);
-                    chip.classList.add(...INACTIVE_CLASSES);
-                }
-            });
-        }
-
-        function scrollToCategory(slug, smooth = true) {
-            isProgrammaticScroll = true;
-            if (scrollLockTimer) {
-                clearTimeout(scrollLockTimer);
-            }
-
-            setActiveChip(slug, true);
-
-            let targetY = 0;
-            const targetSection = document.querySelector(`[data-category-section="${slug}"]`);
-            if (targetSection) {
-                targetY = Math.max(0, targetSection.getBoundingClientRect().top + window.scrollY - getStickyOffset());
-            }
-
-            window.scrollTo({
-                top: targetY,
-                behavior: smooth ? 'smooth' : 'auto'
-            });
-
-            scrollLockTimer = setTimeout(() => {
-                isProgrammaticScroll = false;
-            }, smooth ? 750 : 100);
-        }
-
-        chips.forEach((chip) => {
-            chip.addEventListener('click', function (e) {
-                e.preventDefault();
-                const slug = this.getAttribute('data-category-chip');
-                if (slug) {
-                    scrollToCategory(slug, true);
-                }
-            });
-        });
-
-        function updateScrollspy() {
-            if (navWrapper) {
-                if (window.scrollY > 20) {
-                    navWrapper.classList.add('shadow-xs');
-                } else {
-                    navWrapper.classList.remove('shadow-xs');
-                }
-            }
-
-            if (isProgrammaticScroll) {
-                return;
-            }
-
-            // At the very bottom of the page (only when user actually scrolled), highlight the last section
-            const isAtBottom = window.scrollY > 80 && (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 25);
-            if (isAtBottom && sections.length > 0) {
-                const lastSlug = sections[sections.length - 1].getAttribute('data-category-section');
-                if (lastSlug) {
-                    setActiveChip(lastSlug, true);
-                    return;
-                }
-            }
-
-            const triggerLine = getStickyOffset() + 40;
-            let activeSlug = sections[0].getAttribute('data-category-section');
-
-            for (const section of sections) {
-                const rect = section.getBoundingClientRect();
-                if (rect.top <= triggerLine) {
-                    activeSlug = section.getAttribute('data-category-section');
-                } else {
-                    break;
-                }
-            }
-
-            if (activeSlug) {
-                setActiveChip(activeSlug, true);
-            }
-        }
-
-        window.addEventListener('scroll', function () {
-            if (!ticking) {
-                window.requestAnimationFrame(function () {
-                    updateScrollspy();
-                    ticking = false;
-                });
-                ticking = true;
-            }
-        }, { passive: true });
-
-        window.addEventListener('scrollend', function () {
-            if (isProgrammaticScroll) {
-                if (scrollLockTimer) {
-                    clearTimeout(scrollLockTimer);
-                }
-                isProgrammaticScroll = false;
-            }
-        }, { passive: true });
-
-        // Handle initial selectedCategory from query string (slug or ID) or URL hash
-        const initialSelected = @json($selectedCategory);
-        if (initialSelected) {
-            const matchedSection = sections.find((s) =>
-                s.getAttribute('data-category-section') === String(initialSelected) ||
-                s.getAttribute('data-category-id') === String(initialSelected)
-            );
-            if (matchedSection) {
-                const matchedSlug = matchedSection.getAttribute('data-category-section');
-                setTimeout(() => {
-                    scrollToCategory(matchedSlug, true);
-                }, 100);
-            } else {
-                updateScrollspy();
-            }
-        } else if (window.location.hash && window.location.hash.startsWith('#category-')) {
-            const hashSlug = window.location.hash.replace('#category-', '');
-            if (sections.some((s) => s.getAttribute('data-category-section') === hashSlug)) {
-                setTimeout(() => {
-                    scrollToCategory(hashSlug, true);
-                }, 100);
-            } else {
-                updateScrollspy();
-            }
-        } else {
-            updateScrollspy();
-        }
-    })();
-</script>
 @endsection

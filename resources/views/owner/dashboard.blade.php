@@ -3,7 +3,21 @@
 @section('heading', 'Owner — Eksekutif Dashboard (FR-13, NFR-04)')
 
 @section('content')
-<div class="space-y-6">
+@php
+    $vueOwnerDashboardProps = [
+        'initialPeriod' => $period,
+        'initialPeriodLabel' => $periodLabel,
+        'initialSummary' => $summary,
+        'initialBreakdown' => $breakdown,
+        'routes' => [
+            'dashboard' => route('owner.dashboard'),
+            'salesReport' => route('owner.reports.sales'),
+            'revenueReport' => route('owner.reports.revenue'),
+        ],
+    ];
+@endphp
+<script id="owner-dashboard-props" type="application/json">@json($vueOwnerDashboardProps)</script>
+<div data-vue-component="OwnerDashboard" data-vue-props-id="owner-dashboard-props" class="space-y-6">
     <!-- Period Filter -->
     <div class="bg-white rounded-2xl border border-[#E6DED2] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2">
