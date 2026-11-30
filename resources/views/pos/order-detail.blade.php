@@ -60,8 +60,18 @@
                 @endif
             </div>
 
-            @if($order->invoice)
-                <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('pos.orders.receipt', ['order' => $order->order_number, 'autoprint' => 1]) }}"
+                   target="_blank"
+                   rel="noopener"
+                   class="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-extrabold hover:bg-[#2A1E17] transition whitespace-nowrap shadow-sm">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6v-6Z" />
+                    </svg>
+                    <span>Cetak Struk</span>
+                </a>
+
+                @if($order->invoice)
                     <form method="POST" action="{{ route('pos.invoices.resend', ['invoice' => $order->invoice->id]) }}" class="flex flex-wrap items-center gap-1.5">
                         @csrf
                         <select name="channel" class="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-xs font-bold text-[#3B2A20]">
@@ -75,8 +85,8 @@
                     <a href="{{ route('order.invoice.pdf', ['public_token' => $order->public_token]) }}" class="min-h-[40px] inline-flex items-center px-3.5 py-2 rounded-xl border border-[#D6CBBC] text-xs font-bold text-[#3B2A20] hover:bg-[#FAF6EF] transition whitespace-nowrap">
                         Unduh PDF
                     </a>
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
     </div>
 

@@ -71,9 +71,21 @@
                             <td class="px-4 py-3 font-bold uppercase text-[11px] text-[#3B2A20] whitespace-nowrap">{{ $order->payment_method?->value ?? '—' }}</td>
                             <td class="px-4 py-3 text-right font-extrabold text-[#1F1A17] tabular-nums whitespace-nowrap">{{ $order->formattedTotal() }}</td>
                             <td class="px-4 py-3 text-center whitespace-nowrap">
-                                <a href="{{ route('pos.orders.show', ['order' => $order->order_number]) }}" class="min-h-[34px] inline-flex items-center px-3 py-1 rounded-lg border border-[#D6CBBC] bg-white font-bold hover:bg-[#F2ECE1]">
-                                    Buka
-                                </a>
+                                <div class="inline-flex items-center gap-1.5">
+                                    <a href="{{ route('pos.orders.show', ['order' => $order->order_number]) }}" class="min-h-[34px] inline-flex items-center px-3 py-1 rounded-lg border border-[#D6CBBC] bg-white font-bold hover:bg-[#F2ECE1]">
+                                        Buka
+                                    </a>
+                                    <a href="{{ route('pos.orders.receipt', ['order' => $order->order_number, 'autoprint' => 1]) }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       title="Cetak Struk Fisik"
+                                       class="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#D6CBBC] bg-[#FAF6EF] text-[#3B2A20] font-bold hover:bg-[#F2ECE1]">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6v-6Z" />
+                                        </svg>
+                                        <span>Struk</span>
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty

@@ -88,9 +88,20 @@
                             {{ $pOrder->payment_method?->value }}
                         </span>
                     </div>
-                    <div class="text-left sm:text-right shrink-0">
-                        <span class="font-extrabold text-[#1F1A17] tabular-nums whitespace-nowrap">{{ $pOrder->formattedTotal() }}</span>
-                        <div class="text-[11px] text-[#6F6259] whitespace-nowrap">{{ $pOrder->paid_at?->timezone('Asia/Jakarta')->format('d/m H:i:s') }} WIB</div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="text-left sm:text-right">
+                            <span class="font-extrabold text-[#1F1A17] tabular-nums whitespace-nowrap">{{ $pOrder->formattedTotal() }}</span>
+                            <div class="text-[11px] text-[#6F6259] whitespace-nowrap">{{ $pOrder->paid_at?->timezone('Asia/Jakarta')->format('d/m H:i:s') }} WIB</div>
+                        </div>
+                        <a href="{{ route('pos.orders.receipt', ['order' => $pOrder->order_number, 'autoprint' => 1]) }}"
+                           target="_blank"
+                           rel="noopener"
+                           class="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3B2A20] text-[#FAF6EF] font-bold hover:bg-[#2A1E17] whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6v-6Z" />
+                            </svg>
+                            <span>Cetak Struk</span>
+                        </a>
                     </div>
                 </div>
             @empty

@@ -205,6 +205,37 @@ class PosController extends Controller
     }
 
     /**
+     * Thermal physical receipt print page: /pos/orders/{order:order_number}/receipt
+     */
+    public function printReceipt(Request $request, Order $order): View
+    {
+        $order->load([
+            'table',
+            'items',
+            'member.user',
+            'payments.confirmer',
+            'invoice',
+            'promotion',
+            'rewardRedemption.reward',
+        ]);
+
+        $latestPayment = $order->payments->first();
+        $snapshot = is_array($order->invoice?->snapshot) ? $order->invoice->snapshot : [];
+        $paperWidth = $request->query('paper') === '58' ? 58 : 80;
+
+        return view('pos.receipt', [
+            'order' => $order,
+            'latestPayment' => $latestPayment,
+            'paperWidth' => $paperWidth,
+            'autoPrint' => $request->boolean('autoprint'),
+            'outletName' => $snapshot['outlet_name'] ?? Setting::getValue('outlet_name', '774 HUB — Coffee & Roastery'),
+            'outletAddress' => $snapshot['outlet_address'] ?? Setting::getValue('outlet_address', 'Jl. Bung Tarjo No. 12, Yogyakarta'),
+            'outletPhone' => $snapshot['outlet_phone'] ?? Setting::getValue('outlet_phone', '0274-555774'),
+            'cashierName' => $latestPayment?->confirmer?->name ?? Auth::user()?->name ?? 'Kasir POS',
+        ]);
+    }
+
+    /**
      * D3 Manual POS Order Screen: /pos/new (FR-06, UC-05)
      */
     public function createManualOrder(Request $request): View
