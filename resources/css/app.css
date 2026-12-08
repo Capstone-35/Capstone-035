@@ -72,6 +72,11 @@
     scrollbar-width: none;
 }
 
+input::-ms-reveal,
+input::-ms-clear {
+    display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after {
         animation-duration: 0.01ms !important;

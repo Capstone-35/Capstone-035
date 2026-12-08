@@ -25,9 +25,12 @@
             <label for="password" class="block text-xs font-bold uppercase tracking-wider text-[#3B2A20] mb-1.5">
                 Kata Sandi
             </label>
-            <input id="password" name="password" type="password" required autocomplete="current-password"
-                   placeholder="Masukkan kata sandi"
-                   class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm focus:outline-none focus:ring-2 focus:ring-[#A9552F]">
+            <div class="relative">
+                <input id="password" name="password" type="password" required autocomplete="current-password"
+                       placeholder="Masukkan kata sandi"
+                       class="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm focus:outline-none focus:ring-2 focus:ring-[#A9552F]">
+                <x-password-toggle-button />
+            </div>
         </div>
 
         <button type="submit" class="w-full min-h-[46px] rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-sm font-bold hover:bg-[#2A1E17] transition">
