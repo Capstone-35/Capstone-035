@@ -17,6 +17,7 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Models\PromotionUsage;
 use App\Models\Setting;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -788,6 +789,7 @@ class CustomerOrderingController extends Controller
      */
     public function promotions(Request $request): View
     {
+        $now = now();
         $table = $this->resolveSessionTable($request);
         $promotions = Promotion::query()
             ->where('is_active', true)
@@ -797,13 +799,129 @@ class CustomerOrderingController extends Controller
 
         $member = Auth::user()?->member;
         $cartData = $this->getCartSummary($request);
-        $eligibleIds = $member
-            ? $this->promotionEngine->eligiblePromotions($member, max(50000, $cartData['subtotal']), now())->pluck('id')->all()
-            : [];
+        $hasCart = ((int) ($cartData['item_count'] ?? 0)) > 0;
+        $cartSubtotal = (int) ($cartData['subtotal'] ?? 0);
+
+        $promoIds = $promotions->pluck('id')->all();
+        $totalUsagesByPromo = empty($promoIds)
+            ? collect()
+            : PromotionUsage::query()
+                ->whereIn('promotion_id', $promoIds)
+                ->selectRaw('promotion_id, COUNT(*) as aggregate')
+                ->groupBy('promotion_id')
+                ->pluck('aggregate', 'promotion_id');
+
+        $promoMeta = [];
+
+        if ($member) {
+            $memberUsagesByPromo = empty($promoIds)
+                ? collect()
+                : PromotionUsage::query()
+                    ->where('member_id', $member->id)
+                    ->whereIn('promotion_id', $promoIds)
+                    ->selectRaw('promotion_id, COUNT(*) as aggregate')
+                    ->groupBy('promotion_id')
+                    ->pluck('aggregate', 'promotion_id');
+
+            foreach ($promotions as $promo) {
+                $checkSubtotal = max((int) $promo->min_transaction, $cartSubtotal);
+                $isMemberEligible = $this->promotionEngine->isEligible($promo, $member, $checkSubtotal, $now);
+                $memberUsed = (int) ($memberUsagesByPromo[$promo->id] ?? 0);
+                $totalUsed = (int) ($totalUsagesByPromo[$promo->id] ?? 0);
+                $remainingMemberQuota = ($promo->per_member_limit !== null && $promo->per_member_limit > 0)
+                    ? max(0, (int) $promo->per_member_limit - $memberUsed)
+                    : null;
+
+                $shortfall = ($isMemberEligible && $hasCart && $cartSubtotal < (int) $promo->min_transaction)
+                    ? ((int) $promo->min_transaction - $cartSubtotal)
+                    : 0;
+
+                $ineligibleReason = null;
+                if ($isMemberEligible && $hasCart && $shortfall === 0) {
+                    $state = 'ready_checkout';
+                    $sortTier = 1;
+                } elseif ($isMemberEligible && ! $hasCart) {
+                    $state = 'eligible_pick_menu';
+                    $sortTier = 1;
+                } elseif ($isMemberEligible && $shortfall > 0) {
+                    $state = 'eligible_need_more';
+                    $sortTier = 2;
+                } else {
+                    $state = 'ineligible';
+                    if ($promo->per_member_limit !== null && $promo->per_member_limit > 0 && $memberUsed >= $promo->per_member_limit) {
+                        $ineligibleReason = 'Kuota Pakai Anda Habis';
+                        $sortTier = 4;
+                    } elseif ($promo->usage_limit !== null && $promo->usage_limit > 0 && $totalUsed >= $promo->usage_limit) {
+                        $ineligibleReason = 'Kuota Voucher Habis';
+                        $sortTier = 4;
+                    } elseif ($promo->ends_at && $now->gt($promo->ends_at)) {
+                        $ineligibleReason = 'Periode Promo Berakhir';
+                        $sortTier = 4;
+                    } elseif ($promo->starts_at && $now->lt($promo->starts_at)) {
+                        $ineligibleReason = 'Mulai '.$promo->starts_at->format('d M Y');
+                        $sortTier = 3;
+                    } else {
+                        $ineligibleReason = 'Belum Memenuhi Kriteria';
+                        $sortTier = 3;
+                    }
+                }
+
+                $promoMeta[$promo->id] = [
+                    'state' => $state,
+                    'sort_tier' => $sortTier,
+                    'is_member_eligible' => $isMemberEligible,
+                    'shortfall' => $shortfall,
+                    'member_used' => $memberUsed,
+                    'remaining_member_quota' => $remainingMemberQuota,
+                    'ineligible_reason' => $ineligibleReason,
+                ];
+            }
+
+            $promotions = $promotions->sortBy(function (Promotion $promo) use ($promoMeta, $cartSubtotal, $hasCart) {
+                $meta = $promoMeta[$promo->id];
+                $referenceSubtotal = $hasCart && $cartSubtotal > 0
+                    ? max($cartSubtotal, (int) $promo->min_transaction)
+                    : max(50000, (int) $promo->min_transaction);
+                $estimatedBenefit = $promo->benefit_type === 'bonus_points'
+                    ? ((int) $promo->benefit_value * 100)
+                    : $promo->calculateDiscount($referenceSubtotal);
+
+                return [
+                    $meta['sort_tier'],
+                    $meta['shortfall'],
+                    (int) $promo->min_transaction,
+                    -$estimatedBenefit,
+                    (int) $promo->id,
+                ];
+            })->values();
+
+            $eligibleIds = collect($promoMeta)
+                ->filter(fn (array $m) => $m['is_member_eligible'])
+                ->keys()
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+        } else {
+            $promotions = $promotions->sortBy(function (Promotion $promo) use ($totalUsagesByPromo, $now) {
+                $totalUsed = (int) ($totalUsagesByPromo[$promo->id] ?? 0);
+                $quotaExhausted = $promo->usage_limit !== null && $promo->usage_limit > 0 && $totalUsed >= $promo->usage_limit;
+                $outOfWindow = ($promo->starts_at && $now->lt($promo->starts_at)) || ($promo->ends_at && $now->gt($promo->ends_at));
+                $guestTier = ($quotaExhausted || $outOfWindow) ? 2 : 1;
+
+                return [
+                    $guestTier,
+                    (int) $promo->min_transaction,
+                    (int) $promo->id,
+                ];
+            })->values();
+
+            $eligibleIds = [];
+        }
 
         return view('customer.promotions', [
             'table' => $table,
             'promotions' => $promotions,
+            'promoMeta' => $promoMeta,
             'member' => $member,
             'eligibleIds' => $eligibleIds,
             'cartSummary' => $cartData,

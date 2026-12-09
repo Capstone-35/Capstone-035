@@ -97,7 +97,10 @@
             </div>
             <div>
                 <label class="block font-bold uppercase text-[#3B2A20] mb-1">Kata Sandi (Min. 8 Karakter) *</label>
-                <input type="password" name="password" minlength="8" required class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF]">
+                <div class="relative">
+                    <input type="password" name="password" minlength="8" required class="w-full min-h-[42px] pl-3 pr-11 py-2 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF]">
+                    <x-password-toggle-button />
+                </div>
             </div>
             <button type="submit" class="w-full min-h-[44px] rounded-xl bg-[#3B2A20] text-white font-extrabold hover:bg-[#2A1E17] transition mt-2">
                 Simpan Akun

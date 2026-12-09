@@ -66,20 +66,29 @@
 
                 <div>
                     <label for="current_password" class="block text-xs font-bold uppercase tracking-wider text-[#3B2A20] mb-1">Kata Sandi Saat Ini</label>
-                    <input id="current_password" name="current_password" type="password" required autocomplete="current-password"
-                           class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
+                    <div class="relative">
+                        <input id="current_password" name="current_password" type="password" required autocomplete="current-password"
+                               class="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
+                        <x-password-toggle-button />
+                    </div>
                 </div>
 
                 <div>
                     <label for="password" class="block text-xs font-bold uppercase tracking-wider text-[#3B2A20] mb-1">Kata Sandi Baru (Min. 8 Karakter)</label>
-                    <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"
-                           class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
+                    <div class="relative">
+                        <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"
+                               class="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
+                        <x-password-toggle-button />
+                    </div>
                 </div>
 
                 <div>
                     <label for="password_confirmation" class="block text-xs font-bold uppercase tracking-wider text-[#3B2A20] mb-1">Konfirmasi Kata Sandi Baru</label>
-                    <input id="password_confirmation" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password"
-                           class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
+                    <div class="relative">
+                        <input id="password_confirmation" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password"
+                               class="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
+                        <x-password-toggle-button />
+                    </div>
                 </div>
 
                 <div class="pt-2">
