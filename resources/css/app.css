@@ -72,6 +72,11 @@
     scrollbar-width: none;
 }
 
+.menu-category-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 360px;
+}
+
 input::-ms-reveal,
 input::-ms-clear {
     display: none;

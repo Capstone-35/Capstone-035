@@ -34,7 +34,7 @@
         </div>
     @endif
 
-    <header class="print:hidden sticky top-0 z-30 bg-[#FAF6EF]/95 backdrop-blur border-b border-[#E6DED2]">
+    <header class="print:hidden sticky top-0 z-30 bg-[#FAF6EF] border-b border-[#E6DED2]">
         <div class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <a href="{{ route('menu.index') }}" class="flex items-center gap-2 sm:gap-2.5 focus:outline-none min-w-0 shrink-0">
                 <img src="{{ asset('images/logo-774.png') }}" alt="774 HUB" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-1 ring-black/10">

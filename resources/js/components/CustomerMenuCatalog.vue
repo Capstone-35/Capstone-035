@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -40,6 +40,9 @@ const navElevated = ref(false);
 let isProgrammaticScroll = false;
 let scrollLockTimer = null;
 let scrollTicking = false;
+let cachedStickyOffset = 132;
+let cachedSectionOffsets = [];
+let resizeTimer = null;
 
 const normalizedSearch = computed(() => searchQuery.value.trim().toLowerCase());
 
@@ -145,11 +148,22 @@ async function submitModalAddToCart() {
     }
 }
 
-function getStickyOffset() {
+function recalculateSectionOffsets() {
     const header = document.querySelector('header');
     const headerHeight = header ? header.offsetHeight : 64;
     const navHeight = navWrapperRef.value ? navWrapperRef.value.offsetHeight : 56;
-    return headerHeight + navHeight + 12;
+    cachedStickyOffset = headerHeight + navHeight + 12;
+
+    const sections = document.querySelectorAll('[data-category-section]');
+    const scrollY = window.scrollY;
+    cachedSectionOffsets = Array.from(sections).map((sec) => ({
+        slug: sec.getAttribute('data-category-section'),
+        top: sec.getBoundingClientRect().top + scrollY,
+    }));
+}
+
+function getStickyOffset() {
+    return cachedStickyOffset;
 }
 
 function centerActiveChip(slug) {
@@ -186,18 +200,19 @@ function scrollToCategory(slug, smooth = true) {
 }
 
 function updateScrollspy() {
-    navElevated.value = window.scrollY > 20;
-    if (isProgrammaticScroll) return;
-
-    const sections = Array.from(document.querySelectorAll('[data-category-section]'));
-    if (sections.length === 0) return;
+    const scrollY = window.scrollY;
+    const shouldElevate = scrollY > 20;
+    if (navElevated.value !== shouldElevate) {
+        navElevated.value = shouldElevate;
+    }
+    if (isProgrammaticScroll || cachedSectionOffsets.length === 0) return;
 
     const isAtBottom =
-        window.scrollY > 80 &&
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 25;
+        scrollY > 80 &&
+        window.innerHeight + scrollY >= document.documentElement.scrollHeight - 25;
 
     if (isAtBottom) {
-        const lastSlug = sections[sections.length - 1].getAttribute('data-category-section');
+        const lastSlug = cachedSectionOffsets[cachedSectionOffsets.length - 1].slug;
         if (lastSlug && activeSlug.value !== lastSlug) {
             activeSlug.value = lastSlug;
             centerActiveChip(lastSlug);
@@ -205,13 +220,12 @@ function updateScrollspy() {
         return;
     }
 
-    const triggerLine = getStickyOffset() + 40;
-    let current = sections[0].getAttribute('data-category-section');
+    const triggerY = scrollY + cachedStickyOffset + 40;
+    let current = cachedSectionOffsets[0].slug;
 
-    for (const sec of sections) {
-        const rect = sec.getBoundingClientRect();
-        if (rect.top <= triggerLine) {
-            current = sec.getAttribute('data-category-section');
+    for (let i = 0; i < cachedSectionOffsets.length; i++) {
+        if (cachedSectionOffsets[i].top <= triggerY) {
+            current = cachedSectionOffsets[i].slug;
         } else {
             break;
         }
@@ -221,6 +235,14 @@ function updateScrollspy() {
         activeSlug.value = current;
         centerActiveChip(current);
     }
+}
+
+function handleResize() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        recalculateSectionOffsets();
+        updateScrollspy();
+    }, 150);
 }
 
 function handleScroll() {
@@ -246,9 +268,18 @@ function handleKeydown(e) {
     }
 }
 
+watch(normalizedSearch, () => {
+    nextTick(() => {
+        recalculateSectionOffsets();
+        updateScrollspy();
+    });
+});
+
 onMounted(() => {
+    recalculateSectionOffsets();
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('scrollend', handleScrollEnd, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('keydown', handleKeydown);
 
     if (props.selectedCategory) {
@@ -276,9 +307,11 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('scroll', handleScroll);
     window.removeEventListener('scrollend', handleScrollEnd);
+    window.removeEventListener('resize', handleResize);
     document.removeEventListener('keydown', handleKeydown);
     if (toastTimer) clearTimeout(toastTimer);
     if (scrollLockTimer) clearTimeout(scrollLockTimer);
+    if (resizeTimer) clearTimeout(resizeTimer);
 });
 </script>
 
@@ -348,7 +381,7 @@ onBeforeUnmount(() => {
         <div
             v-if="filteredProducts.length > 0"
             ref="navWrapperRef"
-            class="sticky top-16 z-20 -mx-3.5 sm:-mx-6 lg:-mx-8 px-3.5 sm:px-6 lg:px-8 py-2.5 bg-[#FAF6EF]/95 backdrop-blur border-b border-[#E6DED2]/80 transition-shadow"
+            class="sticky top-16 z-20 -mx-3.5 sm:-mx-6 lg:-mx-8 px-3.5 sm:px-6 lg:px-8 py-2.5 bg-[#FAF6EF] border-b border-[#E6DED2]/80 transition-shadow"
             :class="{ 'shadow-xs': navElevated }"
         >
             <div ref="chipsContainerRef" class="relative flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth no-scrollbar">
@@ -486,6 +519,7 @@ onBeforeUnmount(() => {
                                     :src="product.image_url"
                                     :alt="product.name"
                                     loading="lazy"
+                                    decoding="async"
                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                                 />
                                 <div
@@ -551,7 +585,7 @@ onBeforeUnmount(() => {
                 :id="'category-' + cat.slug"
                 :data-category-section="cat.slug"
                 :data-category-id="cat.id"
-                class="scroll-mt-32"
+                class="scroll-mt-32 menu-category-section"
             >
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2 border-b border-[#E6DED2]">
                     <div class="flex items-center gap-2 min-w-0">
@@ -583,6 +617,7 @@ onBeforeUnmount(() => {
                                     :src="product.image_url"
                                     :alt="product.name"
                                     loading="lazy"
+                                    decoding="async"
                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                                 />
                                 <div

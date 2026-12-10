@@ -780,6 +780,7 @@ class ManagerController extends Controller
             $filename = Str::slug($slug).'-'.strtolower(Str::random(6)).'.'.$ext;
             $targetPath = $dir.DIRECTORY_SEPARATOR.$filename;
             file_put_contents($targetPath, (string) file_get_contents($file->getRealPath()));
+            $this->optimizeProductImage($targetPath);
 
             return '/images/products/'.$filename;
         }
@@ -790,6 +791,71 @@ class ManagerController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Resize and compress uploaded product photos (max 720px) so catalog scrolling stays fast.
+     */
+    protected function optimizeProductImage(string $filePath, int $maxDim = 720, int $jpegQuality = 82): void
+    {
+        if (! is_file($filePath) || ! function_exists('getimagesize') || ! function_exists('imagecreatetruecolor')) {
+            return;
+        }
+
+        $info = @getimagesize($filePath);
+        if (! $info) {
+            return;
+        }
+
+        [$origW, $origH, $type] = $info;
+        $src = match ($type) {
+            IMAGETYPE_JPEG => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($filePath) : false,
+            IMAGETYPE_PNG => function_exists('imagecreatefrompng') ? @imagecreatefrompng($filePath) : false,
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($filePath) : false,
+            default => false,
+        };
+
+        if (! $src) {
+            return;
+        }
+
+        if ($type === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($filePath);
+            $orientation = $exif['Orientation'] ?? 1;
+            if ($orientation === 3) {
+                $src = imagerotate($src, 180, 0);
+            } elseif ($orientation === 6) {
+                $src = imagerotate($src, -90, 0);
+                [$origW, $origH] = [$origH, $origW];
+            } elseif ($orientation === 8) {
+                $src = imagerotate($src, 90, 0);
+                [$origW, $origH] = [$origH, $origW];
+            }
+        }
+
+        $scale = min(1.0, $maxDim / max(1, $origW, $origH));
+        $newW = max(1, (int) round($origW * $scale));
+        $newH = max(1, (int) round($origH * $scale));
+
+        $dst = imagecreatetruecolor($newW, $newH);
+        if ($type === IMAGETYPE_PNG || $type === IMAGETYPE_WEBP) {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+        }
+
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+        imagedestroy($src);
+
+        if ($type === IMAGETYPE_JPEG) {
+            imageinterlace($dst, true);
+            @imagejpeg($dst, $filePath, $jpegQuality);
+        } elseif ($type === IMAGETYPE_PNG) {
+            @imagepng($dst, $filePath, 7);
+        } elseif ($type === IMAGETYPE_WEBP && function_exists('imagewebp')) {
+            @imagewebp($dst, $filePath, $jpegQuality);
+        }
+
+        imagedestroy($dst);
     }
 
     protected function deleteLocalProductImage(?string $imagePath): void
