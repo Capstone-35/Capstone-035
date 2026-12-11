@@ -87,9 +87,31 @@ function handleSubmit(e) {
                             <h2 class="text-sm font-extrabold text-[#1F1A17]">Promo Behavioral & Voucher Reward Member</h2>
                             <p class="text-xs text-[#6F6259]">Maksimal 1 promo atau 1 voucher reward dapat dipilih per transaksi.</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full bg-[#F2ECE1] text-[#3B2A20] text-xs font-bold whitespace-nowrap shrink-0">
-                            {{ Number(member.points_balance).toLocaleString('id-ID') }} Poin
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-1 rounded-full bg-[#F2ECE1] text-[#3B2A20] text-xs font-bold whitespace-nowrap">
+                                {{ Number(member.points_balance).toLocaleString('id-ID') }} Poin
+                            </span>
+                            <a
+                                v-if="routes.loyalty"
+                                :href="routes.loyalty"
+                                class="min-h-[32px] inline-flex items-center px-3 py-1 rounded-full bg-[#A9552F] text-white text-xs font-bold hover:bg-[#8E4423] transition whitespace-nowrap"
+                            >
+                                Tukar Poin jadi Voucher →
+                            </a>
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="activeVouchers.length === 0 && member.redeemable_rewards_count > 0 && routes.loyalty"
+                        class="mb-3 p-3 rounded-xl bg-[#FAF6EF] border border-[#E6DED2] flex flex-wrap items-center justify-between gap-2 text-xs text-[#3B2A20]"
+                    >
+                        <span>
+                            Anda punya <strong>{{ Number(member.points_balance).toLocaleString('id-ID') }} Poin</strong>
+                            (cukup untuk {{ member.redeemable_rewards_count }} pilihan voucher reward).
                         </span>
+                        <a :href="routes.loyalty" class="font-extrabold text-[#A9552F] hover:underline whitespace-nowrap">
+                            Tukar sekarang →
+                        </a>
                     </div>
 
                     <div class="space-y-2 text-xs" :class="{ 'opacity-60 pointer-events-none': loadingPreview }">

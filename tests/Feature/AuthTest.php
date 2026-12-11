@@ -133,4 +133,44 @@ class AuthTest extends TestCase
         $response->assertRedirect(route('staff.login'));
         $this->assertGuest();
     }
+
+    public function test_staff_clicking_member_login_from_checkout_stays_on_member_login_and_returns_to_checkout(): void
+    {
+        $staff = User::factory()->create([
+            'email' => 'kasir-checkout@example.com',
+            'password' => Hash::make('secret123'),
+        ]);
+        $staff->assignRole('kasir');
+
+        $memberUser = User::factory()->create([
+            'email' => 'member-checkout@example.com',
+            'password' => Hash::make('secret123'),
+        ]);
+        $memberUser->assignRole('member');
+
+        $session = [
+            'qr_table_id' => 1,
+            'customer_cart' => [
+                '1_empty' => ['line_key' => '1_empty', 'product_id' => 1, 'quantity' => 2, 'note' => null],
+            ],
+        ];
+
+        $this->actingAs($staff)
+            ->withSession($session)
+            ->get(route('login', ['redirect' => 'checkout']))
+            ->assertOk()
+            ->assertSee('Masuk sebagai Member');
+
+        $response = $this->actingAs($staff)
+            ->withSession(array_merge($session, ['member_auth_redirect' => 'checkout']))
+            ->post(route('login.store'), [
+                'contact' => 'member-checkout@example.com',
+                'password' => 'secret123',
+            ]);
+
+        $response->assertRedirect(route('checkout.index'));
+        $this->assertAuthenticatedAs($memberUser);
+        $this->assertSame(1, session('qr_table_id'));
+        $this->assertNotEmpty(session('customer_cart'));
+    }
 }

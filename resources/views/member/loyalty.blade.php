@@ -7,9 +7,16 @@
 <div class="max-w-5xl mx-auto space-y-5">
     <!-- Breadcrumb / Header Navigation -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <a href="{{ route('member.dashboard') }}" class="min-h-[40px] text-xs font-bold text-[#6F6259] hover:text-[#3B2A20] inline-flex items-center gap-1">
-            <span>←</span> Kembali ke Portal Member
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if(!empty($fromCheckout))
+                <a href="{{ route('checkout.index') }}" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-bold hover:bg-[#2A1E17] inline-flex items-center gap-1 transition">
+                    <span>←</span> Kembali ke Checkout
+                </a>
+            @endif
+            <a href="{{ route('member.dashboard') }}" class="min-h-[40px] text-xs font-bold text-[#6F6259] hover:text-[#3B2A20] inline-flex items-center gap-1">
+                <span>←</span> Kembali ke Portal Member
+            </a>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('member.profile') }}" class="min-h-[40px] inline-flex items-center text-xs font-bold text-[#A9552F] hover:underline">
                 Profil & Keamanan Akun
@@ -109,8 +116,11 @@
                                   data-confirm="{{ $confirmMsg }}"
                                   onsubmit="if (!confirm(this.dataset.confirm)) return false; this.querySelector('button[type=submit]').disabled = true;">
                                 @csrf
+                                @if(!empty($fromCheckout))
+                                    <input type="hidden" name="redirect_checkout" value="1">
+                                @endif
                                 <button type="submit" class="w-full min-h-[44px] rounded-xl bg-[#1F7A4C] text-white text-xs font-bold hover:bg-emerald-800 transition shadow-sm">
-                                    Tukar Reward ({{ number_format($reward->points_cost, 0, ',', '.') }} Poin)
+                                    {{ !empty($fromCheckout) ? 'Tukar & Pakai di Checkout' : 'Tukar Reward' }} ({{ number_format($reward->points_cost, 0, ',', '.') }} Poin)
                                 </button>
                             </form>
                         @else

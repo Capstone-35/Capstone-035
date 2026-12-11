@@ -10,6 +10,12 @@
         </p>
     </div>
 
+    @if(auth()->check() && auth()->user()->isStaff())
+        <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            Anda sedang masuk dengan sesi staf (<strong>{{ auth()->user()->name }}</strong>). Mendaftar sebagai Member akan mengganti sesi ke akun Member tanpa menghapus isi keranjang Anda.
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('register.store') }}" onsubmit="this.querySelector('button[type=submit]').disabled=true;" class="space-y-4">
         @csrf
         <div>
@@ -80,7 +86,7 @@
 
     <div class="mt-5 pt-4 border-t border-[#E6DED2] text-center text-xs">
         <span class="text-[#6F6259]">Sudah terdaftar sebagai Member?</span>
-        <a href="{{ route('login') }}" class="min-h-[40px] inline-flex items-center font-bold text-[#A9552F] hover:underline ml-1">Masuk di sini</a>
+        <a href="{{ route('login', request()->only('redirect')) }}" class="min-h-[40px] inline-flex items-center font-bold text-[#A9552F] hover:underline ml-1">Masuk di sini</a>
     </div>
 </div>
 @endsection

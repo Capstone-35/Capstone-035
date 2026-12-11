@@ -271,8 +271,14 @@ class MemberPortalController extends Controller
     /**
      * C6 Loyalty Points & Rewards Page: /member/loyalty (FR-09, UC-08)
      */
-    public function loyalty(): View
+    public function loyalty(Request $request): View
     {
+        if ($request->query('redirect') === 'checkout') {
+            $request->session()->put('loyalty_redirect_checkout', true);
+        } elseif ($request->has('redirect')) {
+            $request->session()->forget('loyalty_redirect_checkout');
+        }
+
         $member = Auth::user()->member()->with('user')->firstOrFail();
 
         $rewards = Reward::query()
@@ -290,11 +296,16 @@ class MemberPortalController extends Controller
             ->latest('created_at')
             ->paginate(15);
 
+        $fromCheckout = ($request->query('redirect') === 'checkout' || (bool) $request->session()->get('loyalty_redirect_checkout', false))
+            && $request->session()->has('qr_table_id')
+            && ! empty($request->session()->get('customer_cart', []));
+
         return view('member.loyalty', [
             'member' => $member,
             'rewards' => $rewards,
             'redemptions' => $redemptions,
             'ledgers' => $ledgers,
+            'fromCheckout' => $fromCheckout,
             'earnUnitAmount' => (int) Setting::getValue('loyalty.points_per_amount', 10000),
             'earnOnStatus' => (string) Setting::getValue('loyalty.earn_on_status', 'Selesai'),
         ]);
@@ -306,6 +317,16 @@ class MemberPortalController extends Controller
 
         try {
             $redemption = $this->loyaltyService->redeemReward($member, $reward);
+
+            $shouldReturnToCheckout = ($request->boolean('redirect_checkout') || (bool) $request->session()->pull('loyalty_redirect_checkout', false))
+                && $request->session()->has('qr_table_id')
+                && ! empty($request->session()->get('customer_cart', []));
+
+            if ($shouldReturnToCheckout) {
+                return redirect()
+                    ->route('checkout.index', ['reward_redemption_id' => $redemption->id])
+                    ->with('toast_success', "Berhasil menukar {$reward->name}! Voucher {$redemption->voucher_code} langsung dipasang di checkout.");
+            }
 
             return redirect()->route('member.loyalty')->with(
                 'toast_success',

@@ -14,9 +14,19 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showMemberLogin(): View|RedirectResponse
+    public function showMemberLogin(Request $request): View|RedirectResponse
     {
-        if (Auth::check()) {
+        if ($request->query('redirect') === 'checkout') {
+            $request->session()->put('member_auth_redirect', 'checkout');
+        }
+
+        if (Auth::check() && Auth::user()->hasRole('member')) {
+            if ($request->session()->pull('member_auth_redirect') === 'checkout'
+                && $request->session()->has('qr_table_id')
+                && ! empty($request->session()->get('customer_cart', []))) {
+                return redirect()->route('checkout.index');
+            }
+
             return redirect(Auth::user()->homeRoute());
         }
 
@@ -46,12 +56,23 @@ class AuthController extends Controller
             ]);
         }
 
+        if (Auth::check() && Auth::id() !== $user->id) {
+            Auth::logout();
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put('last_activity_timestamp', now()->timestamp);
         $request->session()->put('ordering_mode', 'member');
 
         $user->update(['last_login_at' => now()]);
+
+        $authRedirect = $request->session()->pull('member_auth_redirect');
+        if ($authRedirect === 'checkout'
+            && $request->session()->has('qr_table_id')
+            && ! empty($request->session()->get('customer_cart', []))) {
+            return redirect()->route('checkout.index')->with('toast_success', "Selamat datang kembali, {$user->name}! Silakan lanjutkan checkout.");
+        }
 
         if ($request->session()->has('qr_table_id')) {
             return redirect()->route('menu.index')->with('toast_success', "Selamat datang kembali, {$user->name}!");
@@ -60,9 +81,19 @@ class AuthController extends Controller
         return redirect()->intended(route('member.dashboard'))->with('toast_success', "Selamat datang, {$user->name}!");
     }
 
-    public function showMemberRegister(): View|RedirectResponse
+    public function showMemberRegister(Request $request): View|RedirectResponse
     {
-        if (Auth::check()) {
+        if ($request->query('redirect') === 'checkout') {
+            $request->session()->put('member_auth_redirect', 'checkout');
+        }
+
+        if (Auth::check() && Auth::user()->hasRole('member')) {
+            if ($request->session()->pull('member_auth_redirect') === 'checkout'
+                && $request->session()->has('qr_table_id')
+                && ! empty($request->session()->get('customer_cart', []))) {
+                return redirect()->route('checkout.index');
+            }
+
             return redirect(Auth::user()->homeRoute());
         }
 
@@ -122,10 +153,21 @@ class AuthController extends Controller
             return $user;
         });
 
+        if (Auth::check()) {
+            Auth::logout();
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put('last_activity_timestamp', now()->timestamp);
         $request->session()->put('ordering_mode', 'member');
+
+        $authRedirect = $request->session()->pull('member_auth_redirect');
+        if ($authRedirect === 'checkout'
+            && $request->session()->has('qr_table_id')
+            && ! empty($request->session()->get('customer_cart', []))) {
+            return redirect()->route('checkout.index')->with('toast_success', 'Pendaftaran Member berhasil! Promo khusus Member siap digunakan di checkout.');
+        }
 
         if ($request->session()->has('qr_table_id')) {
             return redirect()->route('menu.index')->with('toast_success', 'Pendaftaran Member berhasil! Promo khusus Member siap digunakan.');
