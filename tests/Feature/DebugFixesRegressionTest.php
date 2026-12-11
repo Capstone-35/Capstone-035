@@ -41,9 +41,35 @@ class DebugFixesRegressionTest extends TestCase
         $this->kasir->assignRole('kasir');
     }
 
-    public function test_owner_can_create_staff_without_phone_and_cannot_deactivate_self(): void
+    public function test_owner_users_page_is_read_only_and_manager_can_create_staff(): void
     {
-        $response = $this->actingAs($this->owner)->post(route('owner.users.store'), [
+        $this->actingAs($this->owner)
+            ->get(route('owner.users.index'))
+            ->assertOk()
+            ->assertSee('Read-Only')
+            ->assertDontSee('Tambah Akun Pengguna')
+            ->assertDontSee('Nonaktifkan');
+
+        $this->actingAs($this->owner)
+            ->post('/owner/users', [
+                'name' => 'Barista Baru',
+                'email' => 'barista.owner@774hub.local',
+                'role' => 'kitchen',
+                'password' => 'password123',
+            ])
+            ->assertStatus(405);
+
+        $this->actingAs($this->owner)
+            ->patch("/owner/users/{$this->kasir->id}", [
+                'name' => $this->kasir->name,
+                'email' => $this->kasir->email,
+                'role' => 'manager',
+                'is_active' => '0',
+            ])
+            ->assertStatus(404);
+
+        // Manager can create staff without phone and cannot deactivate self
+        $response = $this->actingAs($this->manager)->post(route('manager.users.store'), [
             'name' => 'Barista Baru',
             'email' => 'barista.baru@774hub.local',
             'role' => 'kitchen',
@@ -57,16 +83,15 @@ class DebugFixesRegressionTest extends TestCase
             'phone' => null,
         ]);
 
-        // Self-deactivation must be blocked
-        $selfResp = $this->actingAs($this->owner)->patch(route('owner.users.update', ['user' => $this->owner->id]), [
-            'name' => $this->owner->name,
-            'email' => $this->owner->email,
-            'role' => 'owner',
+        $selfResp = $this->actingAs($this->manager)->patch(route('manager.users.update', ['user' => $this->manager->id]), [
+            'name' => $this->manager->name,
+            'email' => $this->manager->email,
+            'role' => 'manager',
             'is_active' => '0',
         ]);
 
         $selfResp->assertSessionHas('toast_error');
-        $this->assertTrue($this->owner->fresh()->is_active);
+        $this->assertTrue($this->manager->fresh()->is_active);
     }
 
     public function test_manager_promotion_update_preserves_target_segments_conditions_and_end_of_day(): void

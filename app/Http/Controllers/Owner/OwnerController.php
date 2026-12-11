@@ -9,11 +9,8 @@ use App\Models\RfmAnalysis;
 use App\Models\RfmSegment;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -167,7 +164,7 @@ class OwnerController extends Controller
     }
 
     /**
-     * Staff & Role Management (All staff including Owner): /owner/users
+     * Staff & Role Directory (Read-only for Owner): /owner/users
      */
     public function usersIndex(): View
     {
@@ -180,69 +177,6 @@ class OwnerController extends Controller
         return view('owner.users', [
             'staffUsers' => $staffUsers,
         ]);
-    }
-
-    public function usersStore(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'email' => ['required', 'email', 'max:120', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:30', 'unique:users,phone'],
-            'role' => ['required', 'in:kasir,kitchen,manager,owner'],
-            'password' => ['required', 'string', 'min:8'],
-        ]);
-
-        $user = User::query()->create([
-            'name' => trim(strip_tags($validated['name'])),
-            'email' => strtolower(trim($validated['email'])),
-            'phone' => ($validated['phone'] ?? null) ? trim($validated['phone']) : null,
-            'password' => Hash::make($validated['password']),
-            'is_active' => true,
-        ]);
-
-        $user->syncRoles([$validated['role']]);
-
-        return back()->with('toast_success', "Akun staf {$user->name} ({$validated['role']}) berhasil dibuat.");
-    }
-
-    public function usersUpdate(Request $request, User $user): RedirectResponse
-    {
-        if (! $user->hasAnyRole(['kasir', 'kitchen', 'manager', 'owner'])) {
-            abort(403, 'Akun pelanggan tidak dapat diubah melalui manajemen staf.');
-        }
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'email' => ['required', 'email', 'max:120', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user->id)],
-            'role' => ['required', 'in:kasir,kitchen,manager,owner'],
-            'is_active' => ['nullable', 'boolean'],
-            'password' => ['nullable', 'string', 'min:8'],
-        ]);
-
-        $isSelf = $user->id === $request->user()?->id;
-        if ($isSelf && (! $request->boolean('is_active', true) || $validated['role'] !== 'owner')) {
-            return back()->with('toast_error', 'Anda tidak dapat menonaktifkan atau menurunkan peran akun Anda sendiri.');
-        }
-
-        $payload = [
-            'name' => trim(strip_tags($validated['name'])),
-            'email' => strtolower(trim($validated['email'])),
-            'is_active' => $isSelf ? true : $request->boolean('is_active', false),
-        ];
-
-        if ($request->has('phone')) {
-            $payload['phone'] = ($validated['phone'] ?? null) ? trim($validated['phone']) : null;
-        }
-
-        if (! empty($validated['password'])) {
-            $payload['password'] = Hash::make($validated['password']);
-        }
-
-        $user->update($payload);
-        $user->syncRoles([$validated['role']]);
-
-        return back()->with('toast_success', "Akun {$user->name} berhasil diperbarui.");
     }
 
     protected function streamCsv(string $filename, string $title, string $periodLabel, array $summary, array $breakdown): StreamedResponse

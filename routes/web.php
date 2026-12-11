@@ -236,8 +236,6 @@ Route::prefix('owner')
         Route::get('/promotions', [OwnerController::class, 'promotions'])->name('promotions.index');
 
         Route::get('/users', [OwnerController::class, 'usersIndex'])->name('users.index');
-        Route::post('/users', [OwnerController::class, 'usersStore'])->name('users.store');
-        Route::match(['put', 'patch'], '/users/{user}', [OwnerController::class, 'usersUpdate'])->name('users.update');
     });
 
 /*
