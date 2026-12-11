@@ -23,9 +23,15 @@
                             <h2 class="text-sm font-extrabold text-[#1F1A17]">Promo Behavioral & Voucher Reward Member</h2>
                             <p class="text-xs text-[#6F6259]">Maksimal 1 promo atau 1 voucher reward dapat dipilih per transaksi.</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full bg-[#F2ECE1] text-[#3B2A20] text-xs font-bold whitespace-nowrap shrink-0">
-                            {{ number_format($member->points_balance, 0, ',', '.') }} Poin
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-1 rounded-full bg-[#F2ECE1] text-[#3B2A20] text-xs font-bold whitespace-nowrap">
+                                {{ number_format($member->points_balance, 0, ',', '.') }} Poin
+                            </span>
+                            <a href="{{ route('member.loyalty', ['redirect' => 'checkout']) }}"
+                               class="min-h-[32px] inline-flex items-center px-3 py-1 rounded-full bg-[#A9552F] text-white text-xs font-bold hover:bg-[#8E4423] transition whitespace-nowrap">
+                                Tukar Poin jadi Voucher →
+                            </a>
+                        </div>
                     </div>
 
                     <div class="space-y-2 text-xs">
@@ -61,7 +67,7 @@
                     <div class="text-xs text-[#3B2A20]">
                         <strong>Pesan sebagai Tamu (Guest).</strong> Masuk atau daftar Member untuk mendapatkan poin loyalti & memakai promo khusus.
                     </div>
-                    <a href="{{ route('login') }}" class="shrink-0 min-h-[42px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-bold hover:bg-[#2A1E17] transition">
+                    <a href="{{ route('login', ['redirect' => 'checkout']) }}" class="shrink-0 min-h-[42px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-bold hover:bg-[#2A1E17] transition">
                         Masuk Member
                     </a>
                 </div>
@@ -95,7 +101,7 @@
                             Nama Pemesan *
                         </label>
                         <input id="customer_name" name="customer_name" type="text" required minlength="2" maxlength="80" autocomplete="name"
-                               value="{{ old('customer_name', auth()->user()?->name) }}"
+                               value="{{ old('customer_name', $member ? auth()->user()?->name : '') }}"
                                placeholder="Masukkan nama Anda"
                                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
                     </div>
@@ -105,7 +111,7 @@
                             Alamat Email (Untuk Pengiriman Invoice Digital) *
                         </label>
                         <input id="customer_email" name="customer_email" type="email" required maxlength="120" autocomplete="email"
-                               value="{{ old('customer_email', auth()->user()?->email) }}"
+                               value="{{ old('customer_email', $member ? auth()->user()?->email : '') }}"
                                placeholder="nama@email.com"
                                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
                     </div>
@@ -115,7 +121,7 @@
                             Nomor WhatsApp (Opsional)
                         </label>
                         <input id="customer_phone" name="customer_phone" type="tel" maxlength="30" autocomplete="tel"
-                               value="{{ old('customer_phone', auth()->user()?->phone) }}"
+                               value="{{ old('customer_phone', $member ? auth()->user()?->phone : '') }}"
                                placeholder="0812xxxxxxxx"
                                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-sm">
                     </div>

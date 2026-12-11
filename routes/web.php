@@ -53,13 +53,13 @@ Route::view('/offline-notice', 'offline')->name('offline');
 | 2. Authentication & Shared Routes (FR-02, FR-11, NFR-08, NFR-09)
 |--------------------------------------------------------------------------
 */
+Route::get('/login', [AuthController::class, 'showMemberLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'memberLogin'])->middleware('throttle:login')->name('login.store');
+
+Route::get('/register', [AuthController::class, 'showMemberRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'memberRegister'])->middleware('throttle:register')->name('register.store');
+
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showMemberLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'memberLogin'])->middleware('throttle:login')->name('login.store');
-
-    Route::get('/register', [AuthController::class, 'showMemberRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'memberRegister'])->middleware('throttle:register')->name('register.store');
-
     Route::get('/staff/login', [AuthController::class, 'showStaffLogin'])->name('staff.login');
     Route::post('/staff/login', [AuthController::class, 'staffLogin'])->middleware('throttle:login')->name('staff.login.store');
 });

@@ -18,6 +18,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\PromotionUsage;
+use App\Models\Reward;
 use App\Models\Setting;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -469,6 +470,9 @@ class CustomerOrderingController extends Controller
         $activeVouchers = $member
             ? $member->rewardRedemptions()->with('reward')->where('status', 'active')->get()->filter->isUsable()
             : collect();
+        $redeemableRewardsCount = $member
+            ? Reward::query()->where('is_active', true)->where('points_cost', '<=', $member->points_balance)->count()
+            : 0;
 
         $selectedPromoId = $request->query('promotion_id') ? (int) $request->query('promotion_id') : null;
         $selectedVoucherId = $request->query('reward_redemption_id') ? (int) $request->query('reward_redemption_id') : null;
@@ -517,6 +521,7 @@ class CustomerOrderingController extends Controller
             ],
             'member' => $member ? [
                 'points_balance' => (int) $member->points_balance,
+                'redeemable_rewards_count' => $redeemableRewardsCount,
             ] : null,
             'eligiblePromos' => $eligiblePromos->map(fn (Promotion $p) => [
                 'id' => $p->id,
@@ -542,9 +547,9 @@ class CustomerOrderingController extends Controller
                 'total_amount' => (int) $pricing['total_amount'],
             ],
             'initialForm' => [
-                'customer_name' => (string) old('customer_name', Auth::user()?->name ?? ''),
-                'customer_email' => (string) old('customer_email', Auth::user()?->email ?? ''),
-                'customer_phone' => (string) old('customer_phone', Auth::user()?->phone ?? ''),
+                'customer_name' => (string) old('customer_name', $member ? (Auth::user()?->name ?? '') : ''),
+                'customer_email' => (string) old('customer_email', $member ? (Auth::user()?->email ?? '') : ''),
+                'customer_phone' => (string) old('customer_phone', $member ? (Auth::user()?->phone ?? '') : ''),
                 'payment_method' => (string) old('payment_method', 'qris'),
             ],
             'clientRequestId' => $clientRequestId,
@@ -553,7 +558,8 @@ class CustomerOrderingController extends Controller
                 'checkoutPreview' => route('checkout.index'),
                 'checkoutStore' => route('checkout.store'),
                 'cart' => route('cart.index'),
-                'login' => route('login'),
+                'login' => route('login', ['redirect' => 'checkout']),
+                'loyalty' => route('member.loyalty', ['redirect' => 'checkout']),
             ],
         ];
 
@@ -564,6 +570,7 @@ class CustomerOrderingController extends Controller
             'member' => $member,
             'eligiblePromos' => $eligiblePromos,
             'activeVouchers' => $activeVouchers,
+            'redeemableRewardsCount' => $redeemableRewardsCount,
             'selectedPromoId' => $selectedPromoId,
             'selectedVoucherId' => $selectedVoucherId,
             'clientRequestId' => $clientRequestId,
