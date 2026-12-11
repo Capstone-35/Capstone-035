@@ -11,9 +11,6 @@
             ← Kembali ke Pelacakan Pesanan
         </a>
         <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="window.print()" class="min-h-[42px] px-4 py-2 rounded-xl border border-[#3B2A20] text-[#3B2A20] text-xs font-bold hover:bg-[#F2ECE1] transition">
-                Cetak
-            </button>
             <a href="{{ route('order.invoice.pdf', ['public_token' => $order->public_token]) }}" class="min-h-[42px] inline-flex items-center px-4 py-2 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-bold hover:bg-[#2A1E17] transition">
                 Unduh PDF
             </a>

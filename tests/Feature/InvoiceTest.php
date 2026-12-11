@@ -163,6 +163,8 @@ class InvoiceTest extends TestCase
         $response->assertSee('Invoice Digital');
         $response->assertSee($order->order_number);
         $response->assertSee('Caramel Macchiato');
+        $response->assertSee('Unduh PDF');
+        $response->assertDontSee('window.print()', false);
     }
 
     public function test_email_invoice_sends_html_mailable_with_pdf_attachment(): void

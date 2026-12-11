@@ -90,13 +90,9 @@
             @endif
 
             @if($order->invoice)
-                <a href="{{ route('order.invoice.show', ['public_token' => $order->public_token]) }}"
-                   class="min-h-[42px] inline-flex items-center px-4 py-2 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-bold hover:bg-[#2A1E17] transition">
-                    Lihat Invoice Digital ({{ $order->invoice->invoice_number }})
-                </a>
                 <a href="{{ route('order.invoice.pdf', ['public_token' => $order->public_token]) }}"
-                   class="min-h-[42px] inline-flex items-center px-4 py-2 rounded-xl border border-[#3B2A20] text-[#3B2A20] text-xs font-bold hover:bg-[#F2ECE1] transition">
-                    Unduh PDF
+                   class="min-h-[42px] inline-flex items-center px-4 py-2 rounded-xl bg-[#3B2A20] text-[#FAF6EF] text-xs font-bold hover:bg-[#2A1E17] transition">
+                    Unduh PDF Invoice ({{ $order->invoice->invoice_number }})
                 </a>
             @endif
         </div>
