@@ -162,10 +162,10 @@ onBeforeUnmount(() => {
 
         <!-- Core KPIs -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="rounded-2xl border p-4 sm:p-5 bg-[#3B2A20] text-[#FAF6EF] border-[#3B2A20] shadow-xs min-w-0">
-                <div class="flex items-start justify-between gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#FAF6EF]/80">Total Pendapatan (Revenue)</span>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#A9552F] text-white whitespace-nowrap shrink-0">{{ periodLabel }}</span>
+            <div class="rounded-2xl border p-4 sm:p-5 bg-[#3B2A20] text-[#FAF6EF] border-[#3B2A20] shadow-xs min-w-0 overflow-hidden">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#FAF6EF]/80 leading-snug">Total Pendapatan (Revenue)</span>
+                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#A9552F] text-white leading-tight max-w-full break-words">{{ periodLabel }}</span>
                 </div>
                 <div class="mt-2 text-xl sm:text-2xl font-extrabold tabular-nums break-words">{{ formatRupiah(summary.total_revenue) }}</div>
                 <div class="mt-1 text-xs text-[#FAF6EF]/75">Tunai & QRIS (Dibayar/Selesai)</div>
