@@ -180,6 +180,9 @@ class InvoiceTest extends TestCase
             $mail->assertSeeInHtml($order->order_number);
             $mail->assertSeeInHtml($order->order_code);
             $mail->assertSeeInHtml('Caramel Macchiato');
+            $mail->assertDontSeeInHtml('http://localhost');
+            $mail->assertSeeInText($order->order_number);
+            $mail->assertSeeInText('Caramel Macchiato');
 
             $attachments = $mail->attachments();
             $this->assertCount(1, $attachments);
