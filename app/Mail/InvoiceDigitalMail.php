@@ -6,6 +6,7 @@ use App\Domain\Invoice\InvoiceService;
 use App\Models\Invoice;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -30,8 +31,12 @@ class InvoiceDigitalMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $fromAddress = (string) config('mail.from.address');
+        $fromName = (string) config('mail.from.name', '774 HUB');
+
         return new Envelope(
             subject: "Invoice Digital {$this->invoice->invoice_number} — 774 HUB",
+            replyTo: $fromAddress !== '' ? [new Address($fromAddress, $fromName)] : [],
         );
     }
 
@@ -39,16 +44,35 @@ class InvoiceDigitalMail extends Mailable
     {
         $order = $this->invoice->order;
         $snapshot = is_array($this->invoice->snapshot) ? $this->invoice->snapshot : [];
+        $invoiceUrl = $order ? $this->publicInvoiceUrl($order->public_token) : null;
 
         return new Content(
             view: 'emails.invoice-digital',
+            text: 'emails.invoice-digital-text',
             with: [
                 'invoice' => $this->invoice,
                 'order' => $order,
                 'snapshot' => $snapshot,
-                'invoiceUrl' => $order ? route('order.invoice.show', ['public_token' => $order->public_token]) : null,
+                'invoiceUrl' => $invoiceUrl,
             ],
         );
+    }
+
+    protected function publicInvoiceUrl(string $publicToken): ?string
+    {
+        $url = route('order.invoice.show', ['public_token' => $publicToken]);
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if (
+            $host === ''
+            || in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || str_ends_with($host, '.test')
+            || str_ends_with($host, '.local')
+        ) {
+            return null;
+        }
+
+        return $url;
     }
 
     /**
