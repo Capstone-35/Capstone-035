@@ -197,9 +197,14 @@
                             Data Demonstrasi
                         </span>
                     @endif
-                    @if(config('app.payment_driver') === 'mock')
+                    @php
+                        $staffSimQris = config('app.payment_driver') === 'mock';
+                        $staffSimWa = config('services.whatsapp.driver', config('app.whatsapp_driver')) === 'mock';
+                        $staffSimLabel = $staffSimQris && $staffSimWa ? 'SIMULASI QRIS & WA' : ($staffSimQris ? 'SIMULASI QRIS' : ($staffSimWa ? 'SIMULASI WA' : null));
+                    @endphp
+                    @if($staffSimLabel)
                         <span class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-bold whitespace-nowrap">
-                            SIMULASI QRIS & WA
+                            {{ $staffSimLabel }}
                         </span>
                     @endif
                     <span class="px-2.5 py-1 rounded-full bg-[#3B2A20] text-[#FAF6EF] font-semibold uppercase whitespace-nowrap">

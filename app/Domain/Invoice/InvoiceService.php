@@ -74,11 +74,15 @@ class InvoiceService
         });
 
         if ($dispatchDelivery && $invoice->deliveries()->count() === 0) {
-            $recipient = $order->customer_email ?: ($order->member?->user?->email ?? '');
-            if (! blank($recipient)) {
-                $this->dispatchDelivery($invoice, 'email', $recipient, 'system');
-            } elseif (! blank($order->customer_phone)) {
-                $this->dispatchDelivery($invoice, 'whatsapp', $order->customer_phone, 'system');
+            $emailRecipient = $order->customer_email ?: ($order->member?->user?->email ?? '');
+            $phoneRecipient = $order->customer_phone ?: ($order->member?->user?->phone ?? '');
+
+            if (! blank($emailRecipient)) {
+                $this->dispatchDelivery($invoice, 'email', (string) $emailRecipient, 'system');
+            }
+
+            if (! blank($phoneRecipient)) {
+                $this->dispatchDelivery($invoice, 'whatsapp', (string) $phoneRecipient, 'system');
             }
         }
 
@@ -117,9 +121,14 @@ class InvoiceService
     ): InvoiceDelivery {
         $order = $invoice->order;
 
-        if ($recipientOverride && $channel === 'email' && $order) {
-            $order->customer_email = $recipientOverride;
-            $order->save();
+        if ($recipientOverride && $order) {
+            if ($channel === 'email') {
+                $order->customer_email = $recipientOverride;
+                $order->save();
+            } elseif ($channel === 'whatsapp') {
+                $order->customer_phone = $recipientOverride;
+                $order->save();
+            }
         }
 
         $recipient = $recipientOverride ?: (

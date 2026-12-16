@@ -22,13 +22,19 @@
         $memberPoints = $isMember ? ($authUser->member?->points_balance ?? 0) : 0;
     @endphp
 
-    @if(config('app.demo_mode') || config('app.payment_driver') === 'mock')
+    @php
+        $simQris = config('app.payment_driver') === 'mock';
+        $simWa = config('services.whatsapp.driver', config('app.whatsapp_driver')) === 'mock';
+        $simLabel = $simQris && $simWa ? 'SIMULASI QRIS & WA' : ($simQris ? 'SIMULASI QRIS' : ($simWa ? 'SIMULASI WA' : null));
+    @endphp
+
+    @if(config('app.demo_mode') || $simLabel)
         <div class="print:hidden bg-[#3B2A20] text-[#FAF6EF] text-[11px] sm:text-xs px-3 py-1.5 text-center font-medium flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 border-b border-[#A9552F]/40">
             @if(config('app.demo_mode'))
                 <span class="px-2 py-0.5 rounded bg-[#A9552F] text-white font-bold uppercase tracking-wider text-[10px]">Data Demonstrasi</span>
             @endif
-            @if(config('app.payment_driver') === 'mock')
-                <span class="px-2 py-0.5 rounded bg-amber-600 text-white font-bold uppercase tracking-wider text-[10px]">SIMULASI QRIS & WA</span>
+            @if($simLabel)
+                <span class="px-2 py-0.5 rounded bg-amber-600 text-white font-bold uppercase tracking-wider text-[10px]">{{ $simLabel }}</span>
             @endif
             <span class="opacity-90 hidden sm:inline">Lingkungan Uji Coba 774 HUB</span>
         </div>

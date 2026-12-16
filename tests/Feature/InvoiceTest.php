@@ -20,6 +20,7 @@ use App\Models\User;
 use Database\Seeders\BaseConfigSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -190,5 +191,99 @@ class InvoiceTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_paid_order_with_email_and_phone_dispatches_both_email_and_whatsapp(): void
+    {
+        Mail::fake();
+
+        $order = $this->createPaidOrder();
+        $invoice = Invoice::where('order_id', $order->id)->firstOrFail();
+
+        $this->assertDatabaseHas('invoice_deliveries', [
+            'invoice_id' => $invoice->id,
+            'channel' => 'email',
+            'recipient' => 'bambang@example.com',
+            'status' => InvoiceDeliveryStatus::Sent->value,
+        ]);
+
+        $this->assertDatabaseHas('invoice_deliveries', [
+            'invoice_id' => $invoice->id,
+            'channel' => 'whatsapp',
+            'recipient' => '081234567899',
+            'status' => InvoiceDeliveryStatus::Sent->value,
+        ]);
+    }
+
+    public function test_fonnte_whatsapp_driver_sends_formatted_bubble_chat_receipt(): void
+    {
+        Mail::fake();
+        Http::fake([
+            'https://api.fonnte.com/send' => Http::response([
+                'status' => true,
+                'id' => ['99887766'],
+                'detail' => 'success! message in queue',
+            ], 200),
+        ]);
+
+        config([
+            'services.whatsapp.driver' => 'fonnte',
+            'services.whatsapp.sender' => '083128848371',
+            'services.whatsapp.api_url' => 'https://api.fonnte.com/send',
+            'services.whatsapp.token' => 'test-fonnte-device-token',
+            'services.whatsapp.country_code' => '62',
+        ]);
+
+        $order = $this->createPaidOrder();
+        $invoice = Invoice::where('order_id', $order->id)->firstOrFail();
+
+        Http::assertSent(function ($request) use ($order, $invoice) {
+            $body = $request->data();
+
+            return $request->url() === 'https://api.fonnte.com/send'
+                && $request->hasHeader('Authorization', 'test-fonnte-device-token')
+                && ($body['target'] ?? null) === '6281234567899'
+                && str_contains((string) ($body['message'] ?? ''), '*INVOICE DIGITAL — 774 HUB*')
+                && str_contains((string) ($body['message'] ?? ''), $invoice->invoice_number)
+                && str_contains((string) ($body['message'] ?? ''), $order->order_number)
+                && str_contains((string) ($body['message'] ?? ''), "*{$order->order_code}*")
+                && str_contains((string) ($body['message'] ?? ''), 'Caramel Macchiato')
+                && ! str_contains((string) ($body['message'] ?? ''), 'localhost');
+        });
+
+        $this->assertDatabaseHas('invoice_deliveries', [
+            'invoice_id' => $invoice->id,
+            'channel' => 'whatsapp',
+            'status' => InvoiceDeliveryStatus::Sent->value,
+            'provider_message_id' => 'WA-FONNTE-99887766',
+        ]);
+    }
+
+    public function test_fonnte_whatsapp_failure_retries_three_times_and_keeps_order_dibayar(): void
+    {
+        Mail::fake();
+        Http::fake([
+            'https://api.fonnte.com/send' => Http::response([
+                'status' => false,
+                'reason' => 'device disconnected',
+            ], 200),
+        ]);
+
+        config([
+            'services.whatsapp.driver' => 'fonnte',
+            'services.whatsapp.token' => 'test-fonnte-device-token',
+        ]);
+
+        $order = $this->createPaidOrder();
+        $invoice = Invoice::where('order_id', $order->id)->firstOrFail();
+
+        $waDelivery = InvoiceDelivery::where('invoice_id', $invoice->id)
+            ->where('channel', 'whatsapp')
+            ->firstOrFail();
+
+        $this->assertEquals(InvoiceDeliveryStatus::Failed, $waDelivery->status);
+        $this->assertEquals(3, $waDelivery->attempt_no);
+        $this->assertStringContainsString('device disconnected', (string) $waDelivery->error_message);
+        $this->assertEquals(OrderStatus::Dibayar, $order->fresh()->status);
     }
 }

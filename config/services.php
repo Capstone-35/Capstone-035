@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'driver' => env('WHATSAPP_DRIVER', 'mock'),
+        'sender' => env('WHATSAPP_SENDER', '083128848371'),
+        'api_url' => env('WHATSAPP_API_URL', 'https://api.fonnte.com/send'),
+        'token' => env('WHATSAPP_API_TOKEN'),
+        'country_code' => env('WHATSAPP_COUNTRY_CODE', '62'),
+    ],
+
 ];

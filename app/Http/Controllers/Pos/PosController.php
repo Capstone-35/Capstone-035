@@ -585,8 +585,8 @@ class PosController extends Controller
         $targetRecipient = trim((string) ($validated['recipient'] ?? ''));
         if ($targetRecipient === '') {
             $targetRecipient = $validated['channel'] === 'email'
-                ? trim((string) ($order?->customer_email ?? ''))
-                : trim((string) ($order?->customer_phone ?? ''));
+                ? trim((string) ($order?->customer_email ?: ($order?->member?->user?->email ?? '')))
+                : trim((string) ($order?->customer_phone ?: ($order?->member?->user?->phone ?? '')));
         }
 
         if ($targetRecipient === '') {
