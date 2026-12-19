@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.phpunit.result.cache
+node_modules
+vendor
+public/build
+public/hot
+storage/logs/*.log
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*.php
+storage/app/private/invoices/*.pdf
+tests
+docs

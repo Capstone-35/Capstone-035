@@ -115,6 +115,7 @@ class MenuCatalogSeeder extends Seeder
         ];
 
         $activeProductSlugs = [];
+        $imageDirectoryEntries = $this->listProductImageEntries();
 
         foreach ($productsData as $p) {
             $cat = $categories[$p['cat']];
@@ -132,13 +133,15 @@ class MenuCatalogSeeder extends Seeder
                 $product = new Product;
             }
 
+            $imagePath = $this->resolveProductImagePath($slug, $product, $imageDirectoryEntries);
+
             $product->fill([
                 'category_id' => $cat->id,
                 'name' => $p['name'],
                 'slug' => $slug,
                 'price' => $p['price'],
                 'description' => $p['desc'],
-                'image_path' => "/images/products/{$slug}.svg",
+                'image_path' => $imagePath,
                 'is_available' => true,
                 'is_featured' => (bool) ($p['featured'] ?? false),
                 'is_active' => true,
@@ -169,5 +172,46 @@ class MenuCatalogSeeder extends Seeder
                 ]);
                 $oldCategory->delete();
             });
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function listProductImageEntries(): array
+    {
+        if (app()->runningUnitTests()) {
+            return [];
+        }
+
+        $dir = public_path('images'.DIRECTORY_SEPARATOR.'products');
+        if (! is_dir($dir)) {
+            return [];
+        }
+
+        $entries = scandir($dir) ?: [];
+
+        return array_values(array_filter(
+            $entries,
+            fn (string $entry) => ! in_array($entry, ['.', '..', '.gitkeep'], true)
+        ));
+    }
+
+    /**
+     * @param  list<string>  $entries
+     */
+    protected function resolveProductImagePath(string $slug, Product $product, array $entries): string
+    {
+        if (! app()->runningUnitTests() && $product->exists && $product->imageUrl() !== null) {
+            return (string) $product->image_path;
+        }
+
+        $pattern = '/^'.preg_quote($slug, '/').'(?:-[a-z0-9]{6})?\.(?:jpg|jpeg|png|webp|svg)$/i';
+        foreach ($entries as $entry) {
+            if (preg_match($pattern, $entry)) {
+                return '/images/products/'.$entry;
+            }
+        }
+
+        return "/images/products/{$slug}.svg";
     }
 }
