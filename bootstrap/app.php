@@ -51,10 +51,35 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })->create();
 
 $customStoragePath = $_ENV['APP_STORAGE_PATH'] ?? $_SERVER['APP_STORAGE_PATH'] ?? getenv('APP_STORAGE_PATH') ?: null;
+$resolvedCustomStorage = null;
 if (is_string($customStoragePath) && $customStoragePath !== '') {
-    $app->useStoragePath($customStoragePath);
+    $resolvedCustomStorage = $customStoragePath;
 } elseif (! is_writable(dirname(__DIR__).'/storage')) {
-    $app->useStoragePath(rtrim(sys_get_temp_dir(), '/\\').'/774hub/storage');
+    $resolvedCustomStorage = rtrim(sys_get_temp_dir(), '/\\').'/774hub/storage';
+}
+
+if ($resolvedCustomStorage !== null) {
+    $app->useStoragePath($resolvedCustomStorage);
+
+    foreach ([
+        '/app/public',
+        '/app/private/invoices',
+        '/fonts',
+        '/framework/cache/data',
+        '/framework/sessions',
+        '/framework/views',
+        '/logs',
+    ] as $subDir) {
+        $fullDir = $resolvedCustomStorage.$subDir;
+        if (! is_dir($fullDir)) {
+            @mkdir($fullDir, 0777, true);
+        }
+    }
+}
+
+$compiledViewsPath = $_ENV['VIEW_COMPILED_PATH'] ?? $_SERVER['VIEW_COMPILED_PATH'] ?? getenv('VIEW_COMPILED_PATH') ?: null;
+if (is_string($compiledViewsPath) && $compiledViewsPath !== '' && ! is_dir($compiledViewsPath)) {
+    @mkdir($compiledViewsPath, 0777, true);
 }
 
 return $app;

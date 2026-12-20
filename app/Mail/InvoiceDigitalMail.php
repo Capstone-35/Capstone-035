@@ -31,12 +31,19 @@ class InvoiceDigitalMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $fromAddress = (string) config('mail.from.address');
-        $fromName = (string) config('mail.from.name', '774 HUB');
+        $fromAddress = trim((string) config('mail.from.address'), " \t\n\r\0\x0B\"'");
+        $fromName = trim((string) config('mail.from.name', '774 HUB'), " \t\n\r\0\x0B\"'");
+        if ($fromName === '' || str_contains($fromName, '${')) {
+            $fromName = '774 HUB';
+        }
+
+        $validReplyTo = ($fromAddress !== '' && filter_var($fromAddress, FILTER_VALIDATE_EMAIL))
+            ? [new Address($fromAddress, $fromName)]
+            : [];
 
         return new Envelope(
             subject: "Invoice Digital {$this->invoice->invoice_number} — 774 HUB",
-            replyTo: $fromAddress !== '' ? [new Address($fromAddress, $fromName)] : [],
+            replyTo: $validReplyTo,
         );
     }
 

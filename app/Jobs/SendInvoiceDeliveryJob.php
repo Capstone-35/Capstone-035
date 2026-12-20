@@ -65,16 +65,24 @@ class SendInvoiceDeliveryJob implements ShouldQueue
 
                 return;
             } catch (Throwable $e) {
-                $delivery->attempt_no = $attempt;
-                $delivery->status = InvoiceDeliveryStatus::Failed;
-                $delivery->error_message = $e->getMessage();
-                $delivery->save();
+                try {
+                    $delivery->attempt_no = $attempt;
+                    $delivery->status = InvoiceDeliveryStatus::Failed;
+                    $delivery->error_message = \Illuminate\Support\Str::limit($e->getMessage(), 1000);
+                    $delivery->save();
+                } catch (Throwable) {
+                    // Never allow delivery status persistence error to crash caller
+                }
 
-                Log::channel('invoices')->warning('Invoice delivery attempt failed', [
-                    'invoice_id' => $delivery->invoice_id,
-                    'attempt' => $attempt,
-                    'error' => $e->getMessage(),
-                ]);
+                try {
+                    Log::channel('invoices')->warning('Invoice delivery attempt failed', [
+                        'invoice_id' => $delivery->invoice_id,
+                        'attempt' => $attempt,
+                        'error' => $e->getMessage(),
+                    ]);
+                } catch (Throwable) {
+                    // Never allow log stream error to crash payment flow
+                }
 
                 if (config('queue.default') !== 'sync') {
                     // Let queue worker handle retry up to $tries

@@ -127,19 +127,39 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
-        'payments' => [
-            'driver' => 'single',
-            'path' => storage_path('logs/payments.log'),
-            'level' => env('LOG_LEVEL', 'info'),
-            'replace_placeholders' => true,
-        ],
+        'payments' => env('LOG_CHANNEL') === 'stderr'
+            ? [
+                'driver' => 'monolog',
+                'level' => env('LOG_LEVEL', 'info'),
+                'handler' => StreamHandler::class,
+                'handler_with' => [
+                    'stream' => 'php://stderr',
+                ],
+                'processors' => [PsrLogMessageProcessor::class],
+            ]
+            : [
+                'driver' => 'single',
+                'path' => storage_path('logs/payments.log'),
+                'level' => env('LOG_LEVEL', 'info'),
+                'replace_placeholders' => true,
+            ],
 
-        'invoices' => [
-            'driver' => 'single',
-            'path' => storage_path('logs/invoices.log'),
-            'level' => env('LOG_LEVEL', 'info'),
-            'replace_placeholders' => true,
-        ],
+        'invoices' => env('LOG_CHANNEL') === 'stderr'
+            ? [
+                'driver' => 'monolog',
+                'level' => env('LOG_LEVEL', 'info'),
+                'handler' => StreamHandler::class,
+                'handler_with' => [
+                    'stream' => 'php://stderr',
+                ],
+                'processors' => [PsrLogMessageProcessor::class],
+            ]
+            : [
+                'driver' => 'single',
+                'path' => storage_path('logs/invoices.log'),
+                'level' => env('LOG_LEVEL', 'info'),
+                'replace_placeholders' => true,
+            ],
 
     ],
 

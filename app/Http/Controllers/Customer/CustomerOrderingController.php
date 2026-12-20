@@ -674,11 +674,18 @@ class CustomerOrderingController extends Controller
             && $latestPayment->status === PaymentStatus::Pending
             && $latestPayment->qris_payload
         ) {
-            $options = new QROptions([
-                'outputBase64' => false,
-                'addQuietzone' => true,
-            ]);
-            $qrisSvg = (new QRCode($options))->render($latestPayment->qris_payload);
+            try {
+                $options = new QROptions([
+                    'outputBase64' => false,
+                    'addQuietzone' => true,
+                ]);
+                $qrisSvg = (new QRCode($options))->render($latestPayment->qris_payload);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('QRIS SVG render error', [
+                    'order_id' => $order->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
         return view('customer.payment', [

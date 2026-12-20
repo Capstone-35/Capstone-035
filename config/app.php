@@ -68,10 +68,10 @@ return [
     'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     'demo_mode' => (bool) env('APP_DEMO_MODE', true),
-    'payment_driver' => env('PAYMENT_DRIVER', 'mock'),
+    'payment_driver' => strtolower(trim((string) env('PAYMENT_DRIVER', 'mock'), " \t\n\r\0\x0B\"'")),
     'payment_sandbox_ui' => (bool) env('PAYMENT_SANDBOX_UI', true),
-    'payment_webhook_secret' => env('PAYMENT_WEBHOOK_SECRET', '774hub-webhook-secret-key'),
-    'whatsapp_driver' => env('WHATSAPP_DRIVER', 'mock'),
+    'payment_webhook_secret' => trim((string) env('PAYMENT_WEBHOOK_SECRET', '774hub-webhook-secret-key'), " \t\n\r\0\x0B\"'"),
+    'whatsapp_driver' => strtolower(trim((string) env('WHATSAPP_DRIVER', 'mock'), " \t\n\r\0\x0B\"'")),
 
     /*
     |--------------------------------------------------------------------------

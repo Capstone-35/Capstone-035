@@ -106,13 +106,11 @@ ENV APP_NAME="774 HUB" \
     APP_TIMEZONE=Asia/Jakarta \
     APP_DEMO_MODE=true \
     LOG_CHANNEL=stderr \
+    MAIL_MAILER=log \
     SESSION_DRIVER=database \
     CACHE_STORE=database \
     QUEUE_CONNECTION=sync \
     APP_STORAGE_PATH=/tmp/774hub/storage \
-    APP_CONFIG_CACHE=/tmp/774hub/cache/config.php \
-    APP_EVENTS_CACHE=/tmp/774hub/cache/events.php \
-    APP_ROUTES_CACHE=/tmp/774hub/cache/routes.php \
     VIEW_COMPILED_PATH=/tmp/774hub/storage/framework/views
 
 WORKDIR /var/www/html

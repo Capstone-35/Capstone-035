@@ -200,11 +200,14 @@ class PaymentService
         $providerReference = (string) ($payload['provider_reference'] ?? '');
 
         if (! $signatureValid) {
-            Log::channel('payments')->warning('Invalid QRIS webhook signature rejected', [
-                'provider' => $provider,
-                'event_id' => $eventId,
-                'provider_reference' => $providerReference,
-            ]);
+            try {
+                Log::channel('payments')->warning('Invalid QRIS webhook signature rejected', [
+                    'provider' => $provider,
+                    'event_id' => $eventId,
+                    'provider_reference' => $providerReference,
+                ]);
+            } catch (\Throwable) {
+            }
 
             return [
                 'http_status' => 401,
@@ -232,10 +235,13 @@ class PaymentService
                 'result' => 'processing',
             ]);
         } catch (UniqueConstraintViolationException) {
-            Log::channel('payments')->info('Duplicate QRIS webhook event ignored idempotently', [
-                'provider' => $provider,
-                'event_id' => $eventId,
-            ]);
+            try {
+                Log::channel('payments')->info('Duplicate QRIS webhook event ignored idempotently', [
+                    'provider' => $provider,
+                    'event_id' => $eventId,
+                ]);
+            } catch (\Throwable) {
+            }
 
             return [
                 'http_status' => 200,
@@ -403,24 +409,52 @@ class PaymentService
     {
         // Mark reward redemption voucher as used
         if ($order->reward_redemption_id) {
-            RewardRedemption::query()
-                ->whereKey($order->reward_redemption_id)
-                ->update([
-                    'status' => 'used',
-                    'used_order_id' => $order->id,
+            try {
+                RewardRedemption::query()
+                    ->whereKey($order->reward_redemption_id)
+                    ->update([
+                        'status' => 'used',
+                        'used_order_id' => $order->id,
+                    ]);
+            } catch (\Throwable $e) {
+                Log::error('Failed marking reward voucher as used after payment', [
+                    'order_id' => $order->id,
+                    'error' => $e->getMessage(),
                 ]);
+            }
         }
 
         // Record promotion usage
         if ($order->promotion_id) {
-            $this->promotionEngine->recordUsageForPaidOrder($order);
+            try {
+                $this->promotionEngine->recordUsageForPaidOrder($order);
+            } catch (\Throwable $e) {
+                Log::error('Failed recording promotion usage after payment', [
+                    'order_id' => $order->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
-        // Generate invoice & dispatch delivery
-        $this->invoiceService->generateForPaidOrder($order, true);
+        // Generate invoice & dispatch delivery (NFR-07: invoice delivery failure must NEVER fail payment)
+        try {
+            $this->invoiceService->generateForPaidOrder($order, true);
+        } catch (\Throwable $e) {
+            Log::error('Failed generating/dispatching invoice after payment', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         // Award points if setting loyalty.earn_on_status is Dibayar
-        $this->loyaltyService->awardIfEligible($order->fresh());
+        try {
+            $this->loyaltyService->awardIfEligible($order->fresh());
+        } catch (\Throwable $e) {
+            Log::error('Failed awarding loyalty points after payment', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

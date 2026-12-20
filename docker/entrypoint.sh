@@ -8,16 +8,12 @@ export PORT="${PORT:-80}"
 
 # 2. Prepare writable runtime directories in /tmp (works on Vercel read-only FS & Railway)
 export APP_STORAGE_PATH="${APP_STORAGE_PATH:-/tmp/774hub/storage}"
-export APP_CONFIG_CACHE="${APP_CONFIG_CACHE:-/tmp/774hub/cache/config.php}"
-export APP_EVENTS_CACHE="${APP_EVENTS_CACHE:-/tmp/774hub/cache/events.php}"
-export APP_ROUTES_CACHE="${APP_ROUTES_CACHE:-/tmp/774hub/cache/routes.php}"
 export VIEW_COMPILED_PATH="${VIEW_COMPILED_PATH:-/tmp/774hub/storage/framework/views}"
 
 mkdir -p \
     /tmp/apache2-run \
     /tmp/apache2-lock \
     /tmp/apache2-log \
-    /tmp/774hub/cache \
     "${APP_STORAGE_PATH}/app/public" \
     "${APP_STORAGE_PATH}/app/private/invoices" \
     "${APP_STORAGE_PATH}/fonts" \
@@ -101,10 +97,9 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     fi
 fi
 
-# 6. Cache runtime config into /tmp and set ownership for Apache www-data
-php artisan config:cache >/dev/null 2>&1 || true
-chown -R www-data:www-data /tmp/774hub /tmp/apache2-run /tmp/apache2-lock /tmp/apache2-log 2>/dev/null || true
-chmod -R ug+rwX /tmp/774hub 2>/dev/null || true
+# 6. Ensure ownership for Apache www-data on writable /tmp runtime paths
+chown -R www-data:www-data "${APP_STORAGE_PATH}" /tmp/apache2-run /tmp/apache2-lock /tmp/apache2-log 2>/dev/null || true
+chmod -R 777 "${APP_STORAGE_PATH}" 2>/dev/null || true
 
 echo "[774 HUB] Container siap melayani di 0.0.0.0:${PORT}"
 exec apache2-foreground
