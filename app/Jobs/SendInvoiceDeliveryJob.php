@@ -50,6 +50,8 @@ class SendInvoiceDeliveryJob implements ShouldQueue
 
         $maxAttempts = $this->tries;
         $attempt = max(1, (int) $delivery->attempt_no);
+        $startedAt = microtime(true);
+        $maxSyncSeconds = 18.0;
 
         // When running on the 'sync' queue driver, simulate up to 3 attempts in-process if a failure occurs
         while ($attempt <= $maxAttempts) {
@@ -89,6 +91,11 @@ class SendInvoiceDeliveryJob implements ShouldQueue
                     if ($this->attempts() < $this->tries) {
                         throw $e;
                     }
+                    break;
+                }
+
+                // Prevent synchronous retries from exceeding PHP max_execution_time on slow/blocked SMTP or HTTP
+                if ((microtime(true) - $startedAt) >= $maxSyncSeconds) {
                     break;
                 }
 

@@ -26,10 +26,14 @@ class EmailInvoiceNotifier implements InvoiceNotifier
         Mail::to($recipient)->send(new InvoiceDigitalMail($invoice));
 
         $msgId = 'EMAIL-'.strtoupper(Str::random(12));
-        Log::channel('invoices')->info('Invoice sent via Email adapter', [
-            'invoice_number' => $invoice->invoice_number,
-            'message_id' => $msgId,
-        ]);
+        try {
+            Log::channel('invoices')->info('Invoice sent via Email adapter', [
+                'invoice_number' => $invoice->invoice_number,
+                'message_id' => $msgId,
+            ]);
+        } catch (\Throwable) {
+            // Never fail a successfully sent email due to log stream issues
+        }
 
         return $msgId;
     }

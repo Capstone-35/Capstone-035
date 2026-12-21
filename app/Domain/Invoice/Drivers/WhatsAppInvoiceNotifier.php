@@ -31,13 +31,17 @@ class WhatsAppInvoiceNotifier implements InvoiceNotifier
         }
 
         $msgId = 'WA-MOCK-'.strtoupper(Str::random(10));
-        Log::channel('invoices')->info('Invoice Bubble Chat sent via WhatsApp SIMULASI adapter', [
-            'invoice_number' => $invoice->invoice_number,
-            'sender' => config('services.whatsapp.sender', '083128848371'),
-            'recipient' => $targetPhone,
-            'message_id' => $msgId,
-            'bubble_chat' => $message,
-        ]);
+        try {
+            Log::channel('invoices')->info('Invoice Bubble Chat sent via WhatsApp SIMULASI adapter', [
+                'invoice_number' => $invoice->invoice_number,
+                'sender' => config('services.whatsapp.sender', '083128848371'),
+                'recipient' => $targetPhone,
+                'message_id' => $msgId,
+                'bubble_chat' => $message,
+            ]);
+        } catch (\Throwable) {
+            // Never fail a successfully sent WhatsApp message due to log stream issues
+        }
 
         return $msgId;
     }
@@ -80,12 +84,16 @@ class WhatsAppInvoiceNotifier implements InvoiceNotifier
 
         $msgId = $providerId !== '' ? 'WA-FONNTE-'.$providerId : ('WA-FONNTE-'.strtoupper(Str::random(10)));
 
-        Log::channel('invoices')->info('Invoice Bubble Chat sent via Fonnte WhatsApp API', [
-            'invoice_number' => $invoice->invoice_number,
-            'sender' => config('services.whatsapp.sender', '083128848371'),
-            'recipient' => $targetPhone,
-            'message_id' => $msgId,
-        ]);
+        try {
+            Log::channel('invoices')->info('Invoice Bubble Chat sent via Fonnte WhatsApp API', [
+                'invoice_number' => $invoice->invoice_number,
+                'sender' => config('services.whatsapp.sender', '083128848371'),
+                'recipient' => $targetPhone,
+                'message_id' => $msgId,
+            ]);
+        } catch (\Throwable) {
+            // Never fail a successfully sent WhatsApp message due to log stream issues
+        }
 
         return $msgId;
     }
