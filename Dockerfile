@@ -33,7 +33,7 @@ RUN { \
         echo "upload_max_filesize=8M"; \
         echo "post_max_size=10M"; \
         echo "memory_limit=256M"; \
-        echo "max_execution_time=60"; \
+        echo "max_execution_time=120"; \
         echo "opcache.enable=1"; \
         echo "opcache.validate_timestamps=0"; \
     } > /usr/local/etc/php/conf.d/774hub.ini \
@@ -107,6 +107,7 @@ ENV APP_NAME="774 HUB" \
     APP_DEMO_MODE=true \
     LOG_CHANNEL=stderr \
     MAIL_MAILER=log \
+    INVOICE_SYNC_ATTEMPTS=1 \
     SESSION_DRIVER=database \
     CACHE_STORE=database \
     QUEUE_CONNECTION=sync \

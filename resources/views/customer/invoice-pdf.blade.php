@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Invoice {{ $invoice->invoice_number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1F1A17; margin: 24px; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #1F1A17; margin: 24px; }
         .header { border-bottom: 2px solid #3B2A20; padding-bottom: 12px; margin-bottom: 16px; }
         .title { font-size: 18px; font-weight: bold; color: #3B2A20; }
         .badge { display: inline-block; padding: 3px 8px; background: #DCFCE7; color: #166534; font-weight: bold; font-size: 10px; border-radius: 4px; }

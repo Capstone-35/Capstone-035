@@ -48,7 +48,11 @@ class SendInvoiceDeliveryJob implements ShouldQueue
             ? app(WhatsAppInvoiceNotifier::class)
             : app(EmailInvoiceNotifier::class);
 
-        $maxAttempts = $this->tries;
+        // Pada queue 'sync' (tanpa worker, mis. container serverless) percobaan ulang berjalan di dalam request web,
+        // jadi jumlahnya dibatasi lewat INVOICE_SYNC_ATTEMPTS agar halaman pembayaran tidak menggantung.
+        $maxAttempts = config('queue.default') === 'sync'
+            ? max(1, min($this->tries, (int) env('INVOICE_SYNC_ATTEMPTS', $this->tries)))
+            : $this->tries;
         $attempt = max(1, (int) $delivery->attempt_no);
 
         // When running on the 'sync' queue driver, simulate up to 3 attempts in-process if a failure occurs

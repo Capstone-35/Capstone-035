@@ -167,7 +167,18 @@ class PaymentWebhookController extends Controller
         ];
 
         $signature = MockQrisGateway::signPayload($payload);
-        $outcome = $this->paymentService->handleQrisWebhook('mock_qris', $payload, $signature);
+
+        @set_time_limit(120);
+
+        try {
+            $outcome = $this->paymentService->handleQrisWebhook('mock_qris', $payload, $signature);
+        } catch (\Throwable $e) {
+            report($e);
+
+            // Pembayaran bisa saja sudah tercatat sebelum error terjadi; arahkan ke halaman pelacakan, bukan halaman 500.
+            return redirect()->route('order.track', ['public_token' => $order->public_token])
+                ->with('toast_info', 'Simulasi QRIS diproses, namun ada kendala sebagian. Periksa status pesanan di bawah ini.');
+        }
 
         if ($outcome['result'] === 'paid') {
             return redirect()->route('order.track', ['public_token' => $order->public_token])
