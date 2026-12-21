@@ -5,6 +5,10 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
 
+$normalizedLogChannel = strtolower(trim((string) env('LOG_CHANNEL', 'stack'), " \t\n\r\0\x0B\"'"));
+$isContainerStreamLog = in_array($normalizedLogChannel, ['stderr', 'errorlog'], true);
+$isApacheSapi = PHP_SAPI === 'apache2handler';
+
 return [
 
     /*
@@ -18,7 +22,9 @@ return [
     |
     */
 
-    'default' => env('LOG_CHANNEL', 'stack'),
+    'default' => ($isApacheSapi && $normalizedLogChannel === 'stderr')
+        ? 'errorlog'
+        : ($normalizedLogChannel ?: 'stack'),
 
     /*
     |--------------------------------------------------------------------------
@@ -127,16 +133,22 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
-        'payments' => env('LOG_CHANNEL') === 'stderr'
-            ? [
-                'driver' => 'monolog',
-                'level' => env('LOG_LEVEL', 'info'),
-                'handler' => StreamHandler::class,
-                'handler_with' => [
-                    'stream' => 'php://stderr',
-                ],
-                'processors' => [PsrLogMessageProcessor::class],
-            ]
+        'payments' => $isContainerStreamLog
+            ? ($isApacheSapi || $normalizedLogChannel === 'errorlog'
+                ? [
+                    'driver' => 'errorlog',
+                    'level' => env('LOG_LEVEL', 'info'),
+                    'replace_placeholders' => true,
+                ]
+                : [
+                    'driver' => 'monolog',
+                    'level' => env('LOG_LEVEL', 'info'),
+                    'handler' => StreamHandler::class,
+                    'handler_with' => [
+                        'stream' => 'php://stderr',
+                    ],
+                    'processors' => [PsrLogMessageProcessor::class],
+                ])
             : [
                 'driver' => 'single',
                 'path' => storage_path('logs/payments.log'),
@@ -144,16 +156,22 @@ return [
                 'replace_placeholders' => true,
             ],
 
-        'invoices' => env('LOG_CHANNEL') === 'stderr'
-            ? [
-                'driver' => 'monolog',
-                'level' => env('LOG_LEVEL', 'info'),
-                'handler' => StreamHandler::class,
-                'handler_with' => [
-                    'stream' => 'php://stderr',
-                ],
-                'processors' => [PsrLogMessageProcessor::class],
-            ]
+        'invoices' => $isContainerStreamLog
+            ? ($isApacheSapi || $normalizedLogChannel === 'errorlog'
+                ? [
+                    'driver' => 'errorlog',
+                    'level' => env('LOG_LEVEL', 'info'),
+                    'replace_placeholders' => true,
+                ]
+                : [
+                    'driver' => 'monolog',
+                    'level' => env('LOG_LEVEL', 'info'),
+                    'handler' => StreamHandler::class,
+                    'handler_with' => [
+                        'stream' => 'php://stderr',
+                    ],
+                    'processors' => [PsrLogMessageProcessor::class],
+                ])
             : [
                 'driver' => 'single',
                 'path' => storage_path('logs/invoices.log'),

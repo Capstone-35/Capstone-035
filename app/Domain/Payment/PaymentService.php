@@ -417,7 +417,7 @@ class PaymentService
                         'used_order_id' => $order->id,
                     ]);
             } catch (\Throwable $e) {
-                Log::error('Failed marking reward voucher as used after payment', [
+                $this->safeLogError('Failed marking reward voucher as used after payment', [
                     'order_id' => $order->id,
                     'error' => $e->getMessage(),
                 ]);
@@ -429,7 +429,7 @@ class PaymentService
             try {
                 $this->promotionEngine->recordUsageForPaidOrder($order);
             } catch (\Throwable $e) {
-                Log::error('Failed recording promotion usage after payment', [
+                $this->safeLogError('Failed recording promotion usage after payment', [
                     'order_id' => $order->id,
                     'error' => $e->getMessage(),
                 ]);
@@ -440,7 +440,7 @@ class PaymentService
         try {
             $this->invoiceService->generateForPaidOrder($order, true);
         } catch (\Throwable $e) {
-            Log::error('Failed generating/dispatching invoice after payment', [
+            $this->safeLogError('Failed generating/dispatching invoice after payment', [
                 'order_id' => $order->id,
                 'error' => $e->getMessage(),
             ]);
@@ -450,10 +450,19 @@ class PaymentService
         try {
             $this->loyaltyService->awardIfEligible($order->fresh());
         } catch (\Throwable $e) {
-            Log::error('Failed awarding loyalty points after payment', [
+            $this->safeLogError('Failed awarding loyalty points after payment', [
                 'order_id' => $order->id,
                 'error' => $e->getMessage(),
             ]);
+        }
+    }
+
+    protected function safeLogError(string $message, array $context = []): void
+    {
+        try {
+            Log::error($message, $context);
+        } catch (\Throwable) {
+            @error_log('[774 HUB] '.$message.' '.json_encode($context));
         }
     }
 

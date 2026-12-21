@@ -36,11 +36,11 @@ return [
     ],
 
     'whatsapp' => [
-        'driver' => env('WHATSAPP_DRIVER', 'mock'),
-        'sender' => env('WHATSAPP_SENDER', '083128848371'),
-        'api_url' => env('WHATSAPP_API_URL', 'https://api.fonnte.com/send'),
-        'token' => env('WHATSAPP_API_TOKEN'),
-        'country_code' => env('WHATSAPP_COUNTRY_CODE', '62'),
+        'driver' => strtolower(trim((string) env('WHATSAPP_DRIVER', 'mock'), " \t\n\r\0\x0B\"'")),
+        'sender' => trim((string) env('WHATSAPP_SENDER', '083128848371'), " \t\n\r\0\x0B\"'"),
+        'api_url' => trim((string) env('WHATSAPP_API_URL', 'https://api.fonnte.com/send'), " \t\n\r\0\x0B\"'"),
+        'token' => trim((string) env('WHATSAPP_API_TOKEN', ''), " \t\n\r\0\x0B\"'"),
+        'country_code' => trim((string) env('WHATSAPP_COUNTRY_CODE', '62'), " \t\n\r\0\x0B\"'"),
     ],
 
 ];
