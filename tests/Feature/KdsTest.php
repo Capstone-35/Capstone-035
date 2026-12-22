@@ -137,8 +137,10 @@ class KdsTest extends TestCase
 
         // Should contain operational fields
         $this->assertArrayHasKey('order_number', $firstOrder);
-        $this->assertArrayHasKey('order_code', $firstOrder);
         $this->assertArrayHasKey('items', $firstOrder);
+
+        // Strictly omit 4-char handover verification code from KDS feed (D3 security)
+        $this->assertArrayNotHasKey('order_code', $firstOrder);
 
         // Strictly NO pricing or financial keys exposed
         $this->assertArrayNotHasKey('subtotal', $firstOrder);

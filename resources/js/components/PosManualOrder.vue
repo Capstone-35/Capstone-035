@@ -15,6 +15,7 @@ const props = defineProps({
 });
 
 const searchQuery = ref('');
+const memberSearch = ref('');
 const selectedCatId = ref('all');
 const submitting = ref(false);
 
@@ -53,6 +54,20 @@ const filteredCategories = computed(() => {
             }),
         }))
         .filter((cat) => cat.items.length > 0);
+});
+
+const filteredMembers = computed(() => {
+    const q = memberSearch.value.trim().toLowerCase();
+    if (!q) return props.members;
+    return props.members.filter((m) => {
+        if (String(m.id) === String(form.member_id)) return true;
+        return (
+            String(m.member_code || '').toLowerCase().includes(q) ||
+            String(m.name || '').toLowerCase().includes(q) ||
+            String(m.email || '').toLowerCase().includes(q) ||
+            String(m.phone || '').toLowerCase().includes(q)
+        );
+    });
 });
 
 const cartQtyMap = computed(() => {
@@ -280,8 +295,15 @@ function handleSubmit(e) {
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-[#6F6259] mb-1">Pilih Member (Opsional)</label>
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] font-bold uppercase text-[#6F6259]">Pilih Member (Opsional)</label>
+                        <input
+                            v-model="memberSearch"
+                            type="search"
+                            name="member_search"
+                            placeholder="Cari member (nama / kode / email / HP)..."
+                            class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-[#D6CBBC] bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#A9552F]"
+                        />
                         <select
                             v-model="form.member_id"
                             name="member_id"
@@ -289,10 +311,18 @@ function handleSubmit(e) {
                             class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#D6CBBC] bg-[#FAF6EF] text-xs"
                         >
                             <option value="">Pelanggan Tamu (Guest)</option>
-                            <option v-for="m in members" :key="m.id" :value="m.id">
+                            <option v-for="m in filteredMembers" :key="m.id" :value="m.id">
                                 {{ m.member_code }} — {{ m.name }} ({{ Number(m.points_balance).toLocaleString('id-ID') }} Poin)
                             </option>
                         </select>
+                        <div v-if="memberSearch.trim() !== ''" class="text-[11px] text-[#6F6259]">
+                            <span v-if="filteredMembers.length > 0">
+                                Menampilkan {{ filteredMembers.length }} dari {{ members.length }} member.
+                            </span>
+                            <span v-else class="text-[#B91C1C] font-semibold">
+                                Tidak ada member yang cocok dengan "{{ memberSearch.trim() }}".
+                            </span>
+                        </div>
                     </div>
 
                     <div>

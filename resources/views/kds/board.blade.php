@@ -5,7 +5,6 @@
     $serializeKdsOrder = fn ($o) => [
         'order_number' => $o->order_number,
         'short_number' => $o->shortNumber(),
-        'order_code' => $o->order_code,
         'source' => strtoupper((string) $o->source),
         'table_label' => $o->table?->label ?? 'Takeaway/POS',
         'customer_name' => $o->customer_name,

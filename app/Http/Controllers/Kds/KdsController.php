@@ -29,7 +29,7 @@ class KdsController extends Controller
     {
         $paidOrders = Order::query()
             ->select([
-                'id', 'order_number', 'order_code', 'source', 'table_id',
+                'id', 'order_number', 'source', 'table_id',
                 'customer_name', 'status', 'paid_at', 'processing_at', 'ready_at', 'created_at',
             ])
             ->with([
@@ -43,7 +43,7 @@ class KdsController extends Controller
 
         $processingOrders = Order::query()
             ->select([
-                'id', 'order_number', 'order_code', 'source', 'table_id',
+                'id', 'order_number', 'source', 'table_id',
                 'customer_name', 'status', 'paid_at', 'processing_at', 'ready_at', 'created_at',
             ])
             ->with([
@@ -57,7 +57,7 @@ class KdsController extends Controller
 
         $readyOrders = Order::query()
             ->select([
-                'id', 'order_number', 'order_code', 'source', 'table_id',
+                'id', 'order_number', 'source', 'table_id',
                 'customer_name', 'status', 'paid_at', 'processing_at', 'ready_at', 'created_at',
             ])
             ->with([
@@ -118,7 +118,7 @@ class KdsController extends Controller
     {
         $orders = Order::query()
             ->select([
-                'id', 'order_number', 'order_code', 'source', 'table_id',
+                'id', 'order_number', 'source', 'table_id',
                 'customer_name', 'status', 'paid_at', 'processing_at', 'ready_at', 'created_at',
             ])
             ->with([
@@ -139,7 +139,6 @@ class KdsController extends Controller
                 return [
                     'order_number' => $o->order_number,
                     'short_number' => $o->shortNumber(),
-                    'order_code' => $o->order_code,
                     'source' => strtoupper($o->source),
                     'table_label' => $o->table?->label ?? 'Takeaway/POS',
                     'customer_name' => $o->customer_name,
