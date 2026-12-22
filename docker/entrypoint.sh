@@ -43,37 +43,9 @@ if [ -z "${APP_KEY:-}" ]; then
     echo "[774 HUB] WARNING: APP_KEY belum diset di Environment Variables. Menggunakan APP_KEY sementara."
 fi
 
-# 5. Fast check for database state (skips artisan migrate on cold-starts once DB is initialized)
+# 5. Fast check for database state + auto-repair missing AUTO_INCREMENT on MySQL
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
-    DB_STATE="$(php -r '
-        try {
-            $url = getenv("DB_URL");
-            if ($url) {
-                $parts = parse_url($url);
-                $host = $parts["host"] ?? "127.0.0.1";
-                $port = $parts["port"] ?? 3306;
-                $db   = ltrim($parts["path"] ?? "/railway", "/");
-                $user = isset($parts["user"]) ? rawurldecode($parts["user"]) : "root";
-                $pass = isset($parts["pass"]) ? rawurldecode($parts["pass"]) : "";
-            } else {
-                $host = getenv("DB_HOST") ?: "127.0.0.1";
-                $port = getenv("DB_PORT") ?: 3306;
-                $db   = getenv("DB_DATABASE") ?: "railway";
-                $user = getenv("DB_USERNAME") ?: "root";
-                $pass = getenv("DB_PASSWORD") ?: "";
-            }
-            $pdo = new PDO("mysql:host={$host};port={$port};dbname={$db}", $user, $pass, [
-                PDO::ATTR_TIMEOUT => 4,
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ]);
-            $migCount = (int) $pdo->query("SELECT COUNT(*) FROM migrations")->fetchColumn();
-            $usrCount = (int) $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
-            $prdCount = (int) $pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
-            echo "READY:{$migCount}:{$usrCount}:{$prdCount}";
-        } catch (Throwable $e) {
-            echo "NEED_MIGRATE";
-        }
-    ' 2>/dev/null || echo "NEED_MIGRATE")"
+    DB_STATE="$(php /var/www/html/docker/db-init.php || echo "NEED_MIGRATE")"
 
     MIG_COUNT="$(echo "$DB_STATE" | cut -d: -f2)"
     USR_COUNT="$(echo "$DB_STATE" | cut -d: -f3)"
