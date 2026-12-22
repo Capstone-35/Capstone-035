@@ -5,6 +5,7 @@ import CustomerMenuCatalog from './components/CustomerMenuCatalog.vue';
 import CustomerCart from './components/CustomerCart.vue';
 import CustomerCheckout from './components/CustomerCheckout.vue';
 import PosManualOrder from './components/PosManualOrder.vue';
+import PosOrderItemsEditor from './components/PosOrderItemsEditor.vue';
 import KdsBoard from './components/KdsBoard.vue';
 import ManagerDashboard from './components/ManagerDashboard.vue';
 import OwnerDashboard from './components/OwnerDashboard.vue';
@@ -16,6 +17,7 @@ const vueComponents = {
     CustomerCart,
     CustomerCheckout,
     PosManualOrder,
+    PosOrderItemsEditor,
     KdsBoard,
     ManagerDashboard,
     OwnerDashboard,
