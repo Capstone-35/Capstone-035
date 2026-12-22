@@ -120,13 +120,21 @@ async function submitHandover(order) {
     }
 }
 
+function handleKeydown(e) {
+    if (e.key === 'Escape' && confirmReadyOrder.value && !busyOrderNumber.value) {
+        confirmReadyOrder.value = null;
+    }
+}
+
 onMounted(() => {
     pollTimer = setInterval(fetchFeed, 3000);
+    window.addEventListener('keydown', handleKeydown);
 });
 
 onBeforeUnmount(() => {
     if (pollTimer) clearInterval(pollTimer);
     if (toastTimer) clearTimeout(toastTimer);
+    window.removeEventListener('keydown', handleKeydown);
 });
 </script>
 
@@ -193,6 +201,7 @@ onBeforeUnmount(() => {
                     <div
                         v-for="order in paidOrders"
                         :key="order.order_number"
+                        :data-order-number="order.order_number"
                         class="p-3.5 sm:p-4 rounded-xl bg-[#352A24] border border-blue-400/40 shadow-sm space-y-3"
                     >
                         <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2">
@@ -201,8 +210,8 @@ onBeforeUnmount(() => {
                                 <div class="text-xs text-white/70">{{ order.table_label }} • <strong>{{ order.customer_name }}</strong></div>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-[#A9552F] text-white font-mono font-black text-xs tracking-wider inline-block">
-                                    {{ order.order_code }}
+                                <span class="px-2 py-0.5 rounded-md bg-white/10 text-blue-200 font-bold text-[11px] uppercase inline-block">
+                                    {{ order.source }}
                                 </span>
                                 <div class="text-[11px] text-white/60 font-mono mt-1">{{ order.paid_at }}</div>
                             </div>
@@ -240,6 +249,7 @@ onBeforeUnmount(() => {
                     <div
                         v-for="order in processingOrders"
                         :key="order.order_number"
+                        :data-order-number="order.order_number"
                         class="p-3.5 sm:p-4 rounded-xl bg-[#352A24] border border-indigo-400/50 shadow-sm space-y-3"
                     >
                         <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2">
@@ -248,8 +258,8 @@ onBeforeUnmount(() => {
                                 <div class="text-xs text-white/70">{{ order.table_label }} • <strong>{{ order.customer_name }}</strong></div>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-[#A9552F] text-white font-mono font-black text-xs tracking-wider inline-block">
-                                    {{ order.order_code }}
+                                <span class="px-2 py-0.5 rounded-md bg-white/10 text-indigo-200 font-bold text-[11px] uppercase inline-block">
+                                    {{ order.source }}
                                 </span>
                                 <div class="text-[11px] text-indigo-300 font-mono mt-1">Mulai: {{ order.processing_at }}</div>
                             </div>
@@ -287,6 +297,7 @@ onBeforeUnmount(() => {
                     <div
                         v-for="order in readyOrders"
                         :key="order.order_number"
+                        :data-order-number="order.order_number"
                         class="p-3.5 sm:p-4 rounded-xl bg-[#352A24] border border-teal-400/50 shadow-sm space-y-3"
                     >
                         <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2">
@@ -295,8 +306,8 @@ onBeforeUnmount(() => {
                                 <div class="text-xs text-white/70">{{ order.table_label }} • <strong>{{ order.customer_name }}</strong></div>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-[#A9552F] text-white font-mono font-black text-xs tracking-wider inline-block">
-                                    {{ order.order_code }}
+                                <span class="px-2 py-0.5 rounded-md bg-white/10 text-teal-200 font-bold text-[11px] uppercase inline-block">
+                                    {{ order.source }}
                                 </span>
                                 <div class="text-[11px] text-teal-300 font-mono mt-1">Siap: {{ order.ready_at }}</div>
                             </div>

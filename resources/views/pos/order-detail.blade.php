@@ -98,6 +98,8 @@
                 <h3 class="text-sm font-extrabold text-[#1F1A17]">Rincian Menu</h3>
                 @if($order->isEditable())
                     <span class="text-xs font-bold text-[#A9552F]">Belum Dibayar (D8) — Dapat Diedit</span>
+                @elseif($order->status->value === 'Dibatalkan')
+                    <span class="text-xs font-semibold text-[#B91C1C]">Terkunci (Dibatalkan)</span>
                 @else
                     <span class="text-xs font-semibold text-[#6F6259]">Terkunci (Sudah Dibayar)</span>
                 @endif
