@@ -78,11 +78,19 @@ class InvoiceService
             $phoneRecipient = $order->customer_phone ?: ($order->member?->user?->phone ?? '');
 
             if (! blank($emailRecipient)) {
-                $this->dispatchDelivery($invoice, 'email', (string) $emailRecipient, 'system');
+                try {
+                    $this->dispatchDelivery($invoice, 'email', (string) $emailRecipient, 'system');
+                } catch (Throwable $e) {
+                    @error_log('[774 HUB] Email invoice dispatch failed: '.$e->getMessage());
+                }
             }
 
             if (! blank($phoneRecipient)) {
-                $this->dispatchDelivery($invoice, 'whatsapp', (string) $phoneRecipient, 'system');
+                try {
+                    $this->dispatchDelivery($invoice, 'whatsapp', (string) $phoneRecipient, 'system');
+                } catch (Throwable $e) {
+                    @error_log('[774 HUB] WhatsApp invoice dispatch failed: '.$e->getMessage());
+                }
             }
         }
 

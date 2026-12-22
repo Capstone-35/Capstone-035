@@ -127,6 +127,20 @@ class QrisSimulatorTest extends TestCase
         $this->assertEquals(OrderStatus::Dibayar, $this->order->fresh()->status);
     }
 
+    public function test_customer_qris_simulation_does_not_500_when_invoice_email_fails_and_smtp_has_timeout(): void
+    {
+        $this->order->update(['customer_email' => 'fail@example.com']);
+
+        $response = $this->post("/order/{$this->order->public_token}/payment/simulate-qris", [
+            'scenario' => 'paid',
+        ]);
+
+        $response->assertRedirect("/order/{$this->order->public_token}");
+        $this->assertEquals(OrderStatus::Dibayar, $this->order->fresh()->status);
+        $this->assertIsInt(config('mail.mailers.smtp.timeout'));
+        $this->assertLessThanOrEqual(15, config('mail.mailers.smtp.timeout'));
+    }
+
     public function test_manager_can_generate_table_qr_svg(): void
     {
         $response = $this->actingAs($this->manager)->get("/manager/tables/{$this->table->id}/qr.svg");

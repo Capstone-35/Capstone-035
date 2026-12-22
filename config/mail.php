@@ -1,5 +1,24 @@
 <?php
 
+$cleanMailEnv = static function (string $key, ?string $default = null): ?string {
+    $raw = env($key, $default);
+    if ($raw === null) {
+        return null;
+    }
+
+    $cleaned = trim((string) $raw, " \t\n\r\0\x0B\"'");
+    if ($cleaned === '' || strtolower($cleaned) === 'null') {
+        return null;
+    }
+
+    return $cleaned;
+};
+
+$mailFromName = $cleanMailEnv('MAIL_FROM_NAME', (string) env('APP_NAME', '774 HUB'));
+if ($mailFromName === null || str_contains($mailFromName, '${')) {
+    $mailFromName = $cleanMailEnv('APP_NAME', '774 HUB') ?? '774 HUB';
+}
+
 return [
 
     /*
@@ -14,7 +33,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => strtolower($cleanMailEnv('MAIL_MAILER', 'log') ?? 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -39,14 +58,14 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
-            'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
-            'username' => env('MAIL_USERNAME'),
-            'password' => env('MAIL_PASSWORD'),
-            'timeout' => (int) env('MAIL_TIMEOUT', 10),
-            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+            'scheme' => $cleanMailEnv('MAIL_SCHEME'),
+            'url' => $cleanMailEnv('MAIL_URL'),
+            'host' => $cleanMailEnv('MAIL_HOST', '127.0.0.1') ?? '127.0.0.1',
+            'port' => (int) ($cleanMailEnv('MAIL_PORT', '2525') ?? 2525),
+            'username' => $cleanMailEnv('MAIL_USERNAME'),
+            'password' => $cleanMailEnv('MAIL_PASSWORD'),
+            'timeout' => max(3, (int) ($cleanMailEnv('MAIL_TIMEOUT', '8') ?? 8)),
+            'local_domain' => $cleanMailEnv('MAIL_EHLO_DOMAIN') ?? parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST),
         ],
 
         'ses' => [
@@ -111,8 +130,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => $cleanMailEnv('MAIL_FROM_ADDRESS', 'invoice@774hub.test') ?? 'invoice@774hub.test',
+        'name' => $mailFromName,
     ],
 
 ];
