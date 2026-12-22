@@ -97,51 +97,99 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#F2ECE1] pb-3">
                 <h3 class="text-sm font-extrabold text-[#1F1A17]">Rincian Menu</h3>
                 @if($order->isEditable())
-                    <span class="text-xs font-bold text-[#A9552F]">Belum Dibayar (D8)</span>
+                    <span class="text-xs font-bold text-[#A9552F]">Belum Dibayar (D8) — Dapat Diedit</span>
                 @else
                     <span class="text-xs font-semibold text-[#6F6259]">Terkunci (Sudah Dibayar)</span>
                 @endif
             </div>
 
-            <div class="divide-y divide-[#F2ECE1] text-xs">
-                @foreach($order->items as $item)
-                    <div class="py-3 flex items-start justify-between gap-3">
-                        <div class="min-w-0 break-words">
-                            <div class="font-bold text-sm text-[#1F1A17]">{{ $item->quantity }}x {{ $item->product_name }}</div>
-                            <div class="text-[#6F6259]">Rp{{ number_format($item->unit_price, 0, ',', '.') }} / porsi</div>
-                            @if($item->note)
-                                <div class="text-[#A9552F] mt-0.5">Catatan: "{{ $item->note }}"</div>
-                            @endif
-                        </div>
-                        <div class="text-sm font-extrabold text-[#1F1A17] tabular-nums whitespace-nowrap shrink-0">
-                            Rp{{ number_format($item->line_total, 0, ',', '.') }}
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+            @if($order->isEditable() && auth()->user()?->can('orders.edit'))
+                @php
+                    $editorItems = collect(old('items', []))->isNotEmpty()
+                        ? collect(old('items'))->map(function ($row) use ($products, $order) {
+                            $pid = (int) ($row['product_id'] ?? 0);
+                            $prod = $products->firstWhere('id', $pid);
+                            $existing = $order->items->firstWhere('product_id', $pid);
+                            if (!$prod && !$existing) {
+                                return null;
+                            }
+                            return [
+                                'product_id' => $pid,
+                                'product_name' => $prod?->name ?? $existing->product_name,
+                                'unit_price' => (int) ($prod?->price ?? $existing->unit_price),
+                                'quantity' => max(1, min(99, (int) ($row['quantity'] ?? 1))),
+                                'note' => (string) ($row['note'] ?? ''),
+                            ];
+                        })->filter()->values()->all()
+                        : $order->items->map(fn ($item) => [
+                            'product_id' => (int) $item->product_id,
+                            'product_name' => (string) $item->product_name,
+                            'unit_price' => (int) $item->unit_price,
+                            'quantity' => (int) $item->quantity,
+                            'note' => (string) ($item->note ?? ''),
+                        ])->values()->all();
 
-            <div class="pt-3 border-t border-[#E6DED2] space-y-2 text-xs">
-                <div class="flex justify-between gap-2 text-[#6F6259]">
-                    <span>Subtotal</span>
-                    <span class="font-bold text-[#1F1A17] tabular-nums whitespace-nowrap">Rp{{ number_format($order->subtotal, 0, ',', '.') }}</span>
+                    $editorProps = [
+                        'updateUrl' => route('pos.orders.update', ['order' => $order->order_number]),
+                        'csrfToken' => csrf_token(),
+                        'initialItems' => $editorItems,
+                        'products' => $products->map(fn ($p) => [
+                            'id' => (int) $p->id,
+                            'name' => (string) $p->name,
+                            'price' => (int) $p->price,
+                        ])->values()->all(),
+                        'taxRate' => (float) $order->tax_rate,
+                        'discountAmount' => (int) $order->discount_amount,
+                        'discountLabel' => (string) ($order->promotion?->name ?? $order->rewardRedemption?->reward?->name ?? ''),
+                        'hasPromoOrReward' => (bool) ($order->promotion_id || $order->reward_redemption_id),
+                    ];
+                @endphp
+
+                <script id="pos-order-items-editor-props" type="application/json">@json($editorProps)</script>
+                <div data-vue-component="PosOrderItemsEditor" data-vue-props-id="pos-order-items-editor-props">
+                    <div class="py-6 text-center text-xs text-[#6F6259]">Memuat editor item pesanan...</div>
                 </div>
-                @if($order->discount_amount > 0)
-                    <div class="flex justify-between gap-2 text-[#1F7A4C]">
-                        <span>Potongan Diskon ({{ $order->promotion?->name ?? $order->rewardRedemption?->reward?->name ?? 'Reward' }})</span>
-                        <span class="font-bold tabular-nums whitespace-nowrap">-Rp{{ number_format($order->discount_amount, 0, ',', '.') }}</span>
-                    </div>
-                @endif
-                @if($order->tax_rate > 0)
+            @else
+                <div class="divide-y divide-[#F2ECE1] text-xs">
+                    @foreach($order->items as $item)
+                        <div class="py-3 flex items-start justify-between gap-3">
+                            <div class="min-w-0 break-words">
+                                <div class="font-bold text-sm text-[#1F1A17]">{{ $item->quantity }}x {{ $item->product_name }}</div>
+                                <div class="text-[#6F6259]">Rp{{ number_format($item->unit_price, 0, ',', '.') }} / porsi</div>
+                                @if($item->note)
+                                    <div class="text-[#A9552F] mt-0.5">Catatan: "{{ $item->note }}"</div>
+                                @endif
+                            </div>
+                            <div class="text-sm font-extrabold text-[#1F1A17] tabular-nums whitespace-nowrap shrink-0">
+                                Rp{{ number_format($item->line_total, 0, ',', '.') }}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="pt-3 border-t border-[#E6DED2] space-y-2 text-xs">
                     <div class="flex justify-between gap-2 text-[#6F6259]">
-                        <span>Pajak ({{ rtrim(rtrim(number_format((float) $order->tax_rate, 2, '.', ''), '0'), '.') }}%)</span>
-                        <span class="font-bold text-[#1F1A17] tabular-nums whitespace-nowrap">Rp{{ number_format($order->tax_amount, 0, ',', '.') }}</span>
+                        <span>Subtotal</span>
+                        <span class="font-bold text-[#1F1A17] tabular-nums whitespace-nowrap">Rp{{ number_format($order->subtotal, 0, ',', '.') }}</span>
                     </div>
-                @endif
-                <div class="pt-2 border-t border-[#E6DED2] flex justify-between gap-2 text-base font-extrabold text-[#1F1A17]">
-                    <span>Total Pembayaran</span>
-                    <span class="tabular-nums text-[#3B2A20] whitespace-nowrap">{{ $order->formattedTotal() }}</span>
+                    @if($order->discount_amount > 0)
+                        <div class="flex justify-between gap-2 text-[#1F7A4C]">
+                            <span>Potongan Diskon ({{ $order->promotion?->name ?? $order->rewardRedemption?->reward?->name ?? 'Reward' }})</span>
+                            <span class="font-bold tabular-nums whitespace-nowrap">-Rp{{ number_format($order->discount_amount, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    @if($order->tax_rate > 0)
+                        <div class="flex justify-between gap-2 text-[#6F6259]">
+                            <span>Pajak ({{ rtrim(rtrim(number_format((float) $order->tax_rate, 2, '.', ''), '0'), '.') }}%)</span>
+                            <span class="font-bold text-[#1F1A17] tabular-nums whitespace-nowrap">Rp{{ number_format($order->tax_amount, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    <div class="pt-2 border-t border-[#E6DED2] flex justify-between gap-2 text-base font-extrabold text-[#1F1A17]">
+                        <span>Total Pembayaran</span>
+                        <span class="tabular-nums text-[#3B2A20] whitespace-nowrap">{{ $order->formattedTotal() }}</span>
+                    </div>
                 </div>
-            </div>
+            @endif
         </div>
 
         <!-- Customer & Payment Metadata -->
